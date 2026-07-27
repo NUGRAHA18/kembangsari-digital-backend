@@ -3,6 +3,12 @@
 /node_modules
 /build
 
+# AI & Agent Tools (Windsurf, Claude Code, Cursor, etc.)
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
+
 # Logs
 logs
 *.log
@@ -55,6 +61,5 @@ pids
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
-/src/generated/prisma
-
+# Prisma client generated files
 /src/generated/prisma
