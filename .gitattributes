@@ -1,0 +1,6 @@
+# Pastikan skrip shell selalu LF agar berjalan di Linux/Docker (Alpine)
+*.sh text eol=lf
+docker-entrypoint.sh text eol=lf
+
+# Normalisasi default
+* text=auto
