@@ -1,0 +1,107 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateUmkmDto } from './dto/create-umkm.dto';
+import { UpdateUmkmDto } from './dto/update-umkm.dto';
+import { CreateUmkmImageDto } from './dto/create-umkm-image.dto';
+import { UpdateUmkmImageDto } from './dto/update-umkm-image.dto';
+
+@Injectable()
+export class UmkmService {
+  constructor(private prisma: PrismaService) {}
+
+  // ==================== UMKM ====================
+
+  async create(dto: CreateUmkmDto) {
+    return this.prisma.uMKM.create({ data: dto });
+  }
+
+  async findAll() {
+    return this.prisma.uMKM.findMany({
+      orderBy: { name: 'asc' },
+      include: { _count: { select: { images: true } } },
+    });
+  }
+
+  async findActive() {
+    return this.prisma.uMKM.findMany({
+      where: { isActive: true },
+      orderBy: { name: 'asc' },
+      include: { images: { where: { isPrimary: true } } },
+    });
+  }
+
+  async findBySlug(slug: string) {
+    const umkm = await this.prisma.uMKM.findUnique({
+      where: { slug },
+      include: { images: { orderBy: { createdAt: 'desc' } } },
+    });
+    if (!umkm) throw new NotFoundException('UMKM tidak ditemukan');
+    return umkm;
+  }
+
+  async findById(id: string) {
+    const umkm = await this.prisma.uMKM.findUnique({
+      where: { id },
+      include: { images: { orderBy: { createdAt: 'desc' } } },
+    });
+    if (!umkm) throw new NotFoundException('UMKM tidak ditemukan');
+    return umkm;
+  }
+
+  async update(id: string, dto: UpdateUmkmDto) {
+    await this.findById(id);
+    return this.prisma.uMKM.update({
+      where: { id },
+      data: dto,
+      include: { images: { orderBy: { createdAt: 'desc' } } },
+    });
+  }
+
+  async remove(id: string) {
+    await this.findById(id);
+    // Hapus semua gambar UMKM terlebih dahulu (cascade manual)
+    return this.prisma.$transaction([
+      this.prisma.uMKMImage.deleteMany({ where: { umkmId: id } }),
+      this.prisma.uMKM.delete({ where: { id } }),
+    ]);
+  }
+
+  // ==================== IMAGE ====================
+
+  async createImage(dto: CreateUmkmImageDto) {
+    return this.prisma.uMKMImage.create({
+      data: dto,
+      include: { umkm: true },
+    });
+  }
+
+  async findImagesByUmkm(umkmId: string) {
+    return this.prisma.uMKMImage.findMany({
+      where: { umkmId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findImageById(id: string) {
+    const image = await this.prisma.uMKMImage.findUnique({
+      where: { id },
+      include: { umkm: true },
+    });
+    if (!image) throw new NotFoundException('Gambar UMKM tidak ditemukan');
+    return image;
+  }
+
+  async updateImage(id: string, dto: UpdateUmkmImageDto) {
+    await this.findImageById(id);
+    return this.prisma.uMKMImage.update({
+      where: { id },
+      data: dto,
+      include: { umkm: true },
+    });
+  }
+
+  async removeImage(id: string) {
+    await this.findImageById(id);
+    return this.prisma.uMKMImage.delete({ where: { id } });
+  }
+}
