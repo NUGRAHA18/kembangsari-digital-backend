@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: Build & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+  # Job deploy: Render melakukan auto-deploy dari branch main saat CI hijau.
+  # Aktifkan trigger manual di bawah ini jika ingin deploy via Deploy Hook,
+  # dengan menambahkan secret RENDER_DEPLOY_HOOK di repository settings.
+  deploy:
+    name: Trigger Render Deploy
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Trigger deploy hook
+        run: |
+          if [ -n "${{ secrets.RENDER_DEPLOY_HOOK }}" ]; then
+            curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+            echo "✅ Deploy Render ter-trigger."
+          else
+            echo "ℹ️  Secret RENDER_DEPLOY_HOOK belum di-set. Render auto-deploy bawaan tetap berjalan."
+          fi
