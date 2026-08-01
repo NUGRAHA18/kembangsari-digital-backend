@@ -1,5 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import {
+  buildSearchFilter,
+  paginate,
+  resolvePagination,
+} from '../../common/utils/pagination.util';
 import { CreateUmkmDto } from './dto/create-umkm.dto';
 import { UpdateUmkmDto } from './dto/update-umkm.dto';
 import { CreateUmkmImageDto } from './dto/create-umkm-image.dto';
@@ -15,19 +21,45 @@ export class UmkmService {
     return this.prisma.uMKM.create({ data: dto });
   }
 
-  async findAll() {
-    return this.prisma.uMKM.findMany({
-      orderBy: { name: 'asc' },
-      include: { _count: { select: { images: true } } },
-    });
+  async findAll(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.uMKM.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { name: 'asc' },
+        include: { _count: { select: { images: true } } },
+      }),
+      this.prisma.uMKM.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
-  async findActive() {
-    return this.prisma.uMKM.findMany({
-      where: { isActive: true },
-      orderBy: { name: 'asc' },
-      include: { images: { where: { isPrimary: true } } },
-    });
+  async findActive(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      isActive: true,
+      ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.uMKM.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { name: 'asc' },
+        include: { images: { where: { isPrimary: true } } },
+      }),
+      this.prisma.uMKM.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
   async findBySlug(slug: string) {

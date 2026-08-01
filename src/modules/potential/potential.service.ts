@@ -1,5 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import {
+  buildSearchFilter,
+  paginate,
+  resolvePagination,
+} from '../../common/utils/pagination.util';
 import { CreatePotentialDto } from './dto/create-potential.dto';
 import { UpdatePotentialDto } from './dto/update-potential.dto';
 import { CreatePotentialImageDto } from './dto/create-potential-image.dto';
@@ -15,19 +21,45 @@ export class PotentialService {
     return this.prisma.potential.create({ data: dto });
   }
 
-  async findAll() {
-    return this.prisma.potential.findMany({
-      orderBy: { name: 'asc' },
-      include: { _count: { select: { images: true } } },
-    });
+  async findAll(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.potential.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { name: 'asc' },
+        include: { _count: { select: { images: true } } },
+      }),
+      this.prisma.potential.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
-  async findActive() {
-    return this.prisma.potential.findMany({
-      where: { isActive: true },
-      orderBy: { name: 'asc' },
-      include: { images: { where: { isPrimary: true } } },
-    });
+  async findActive(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      isActive: true,
+      ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.potential.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { name: 'asc' },
+        include: { images: { where: { isPrimary: true } } },
+      }),
+      this.prisma.potential.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
   async findBySlug(slug: string) {

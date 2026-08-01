@@ -7,9 +7,11 @@ import {
   Patch,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { GalleryService } from './gallery.service';
 import { CreateAlbumDto } from './dto/create-album.dto';
 import { UpdateAlbumDto } from './dto/update-album.dto';
@@ -31,8 +33,8 @@ export class GalleryController {
   }
 
   @Get('album')
-  findAllAlbums() {
-    return this.galleryService.findAllAlbums();
+  findAllAlbums(@Query() query: PaginationQueryDto) {
+    return this.galleryService.findAllAlbums(query);
   }
 
   @Get('album/:slug')
@@ -64,13 +66,16 @@ export class GalleryController {
   }
 
   @Get('item/featured')
-  findFeaturedItems() {
-    return this.galleryService.findFeaturedItems();
+  findFeaturedItems(@Query() query: PaginationQueryDto) {
+    return this.galleryService.findFeaturedItems(query);
   }
 
   @Get('item/album/:albumId')
-  findItemsByAlbum(@Param('albumId') albumId: string) {
-    return this.galleryService.findItemsByAlbum(albumId);
+  findItemsByAlbum(
+    @Param('albumId') albumId: string,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.galleryService.findItemsByAlbum(albumId, query);
   }
 
   @Get('item/:id')

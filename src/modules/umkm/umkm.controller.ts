@@ -7,9 +7,11 @@ import {
   Patch,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { UmkmService } from './umkm.service';
 import { CreateUmkmDto } from './dto/create-umkm.dto';
 import { UpdateUmkmDto } from './dto/update-umkm.dto';
@@ -31,13 +33,13 @@ export class UmkmController {
   }
 
   @Get()
-  findAll() {
-    return this.umkmService.findAll();
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.umkmService.findAll(query);
   }
 
   @Get('active')
-  findActive() {
-    return this.umkmService.findActive();
+  findActive(@Query() query: PaginationQueryDto) {
+    return this.umkmService.findActive(query);
   }
 
   @Get(':slug')

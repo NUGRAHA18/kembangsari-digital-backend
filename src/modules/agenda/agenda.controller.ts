@@ -7,9 +7,11 @@ import {
   Patch,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { AgendaService } from './agenda.service';
 import { CreateAgendaDto } from './dto/create-agenda.dto';
 import { UpdateAgendaDto } from './dto/update-agenda.dto';
@@ -27,13 +29,13 @@ export class AgendaController {
   }
 
   @Get()
-  findAll() {
-    return this.agendaService.findAll();
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.agendaService.findAll(query);
   }
 
   @Get('upcoming')
-  findUpcoming() {
-    return this.agendaService.findUpcoming();
+  findUpcoming(@Query() query: PaginationQueryDto) {
+    return this.agendaService.findUpcoming(query);
   }
 
   @Get(':id')

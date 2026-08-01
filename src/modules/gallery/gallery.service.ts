@@ -1,5 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import {
+  buildSearchFilter,
+  paginate,
+  resolvePagination,
+} from '../../common/utils/pagination.util';
 import { CreateAlbumDto } from './dto/create-album.dto';
 import { UpdateAlbumDto } from './dto/update-album.dto';
 import { CreateItemDto } from './dto/create-item.dto';
@@ -15,11 +21,24 @@ export class GalleryService {
     return this.prisma.galleryAlbum.create({ data: dto });
   }
 
-  async findAllAlbums() {
-    return this.prisma.galleryAlbum.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { items: true } } },
-    });
+  async findAllAlbums(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      ...buildSearchFilter(query?.search, ['name', 'description']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.galleryAlbum.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: { _count: { select: { items: true } } },
+      }),
+      this.prisma.galleryAlbum.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
   async findAlbumBySlug(slug: string) {
@@ -67,20 +86,46 @@ export class GalleryService {
     });
   }
 
-  async findItemsByAlbum(albumId: string) {
-    return this.prisma.galleryItem.findMany({
-      where: { albumId },
-      orderBy: { createdAt: 'desc' },
-      include: { album: true },
-    });
+  async findItemsByAlbum(albumId: string, query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      albumId,
+      ...buildSearchFilter(query?.search, ['caption']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.galleryItem.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: { album: true },
+      }),
+      this.prisma.galleryItem.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
-  async findFeaturedItems() {
-    return this.prisma.galleryItem.findMany({
-      where: { isFeatured: true },
-      orderBy: { createdAt: 'desc' },
-      include: { album: true },
-    });
+  async findFeaturedItems(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      isFeatured: true,
+      ...buildSearchFilter(query?.search, ['caption']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.galleryItem.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: { album: true },
+      }),
+      this.prisma.galleryItem.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
   async findItemById(id: string) {

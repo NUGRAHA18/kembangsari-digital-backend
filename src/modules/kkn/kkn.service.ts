@@ -1,6 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KKNSubProgram } from '@prisma/client';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import {
+  buildSearchFilter,
+  paginate,
+  resolvePagination,
+} from '../../common/utils/pagination.util';
 import { CreateKknProgramDto } from './dto/create-kkn-program.dto';
 import { UpdateKknProgramDto } from './dto/update-kkn-program.dto';
 import { CreateKknActivityDto } from './dto/create-kkn-activity.dto';
@@ -16,27 +22,69 @@ export class KknService {
     return this.prisma.kKNProgram.create({ data: dto });
   }
 
-  async findAllPrograms() {
-    return this.prisma.kKNProgram.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { activities: true } } },
-    });
+  async findAllPrograms(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      ...buildSearchFilter(query?.search, ['title', 'description', 'content']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.kKNProgram.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: { _count: { select: { activities: true } } },
+      }),
+      this.prisma.kKNProgram.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
-  async findActivePrograms() {
-    return this.prisma.kKNProgram.findMany({
-      where: { isActive: true },
-      orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { activities: true } } },
-    });
+  async findActivePrograms(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      isActive: true,
+      ...buildSearchFilter(query?.search, ['title', 'description', 'content']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.kKNProgram.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: { _count: { select: { activities: true } } },
+      }),
+      this.prisma.kKNProgram.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
-  async findProgramsBySubProgram(subProgram: KKNSubProgram) {
-    return this.prisma.kKNProgram.findMany({
-      where: { subProgram },
-      orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { activities: true } } },
-    });
+  async findProgramsBySubProgram(
+    subProgram: KKNSubProgram,
+    query?: PaginationQueryDto,
+  ) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      subProgram,
+      ...buildSearchFilter(query?.search, ['title', 'description', 'content']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.kKNProgram.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: { _count: { select: { activities: true } } },
+      }),
+      this.prisma.kKNProgram.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
   async findProgramBySlug(slug: string) {
@@ -84,12 +132,25 @@ export class KknService {
     });
   }
 
-  async findActivitiesByProgram(programId: string) {
-    return this.prisma.kKNActivity.findMany({
-      where: { programId },
-      orderBy: { date: 'desc' },
-      include: { program: true },
-    });
+  async findActivitiesByProgram(programId: string, query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      programId,
+      ...buildSearchFilter(query?.search, ['title', 'description']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.kKNActivity.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { date: 'desc' },
+        include: { program: true },
+      }),
+      this.prisma.kKNActivity.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
   async findActivityById(id: string) {

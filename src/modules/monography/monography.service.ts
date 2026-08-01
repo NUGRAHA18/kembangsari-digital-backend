@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import {
+  paginate,
+  resolvePagination,
+} from '../../common/utils/pagination.util';
 import { CreatePopulationStatDto } from './dto/create-population-stat.dto';
 import { UpdatePopulationStatDto } from './dto/update-population-stat.dto';
 
@@ -11,17 +16,38 @@ export class MonographyService {
     return this.prisma.populationStat.create({ data: dto });
   }
 
-  async findAll() {
-    return this.prisma.populationStat.findMany({
-      orderBy: { year: 'desc' },
-    });
+  // Statistik tidak punya field teks, jadi ?search diabaikan di sini —
+  // hanya ?page & ?limit yang berlaku.
+  async findAll(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.populationStat.findMany({
+        skip,
+        take,
+        orderBy: { year: 'desc' },
+      }),
+      this.prisma.populationStat.count(),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
-  async findPublished() {
-    return this.prisma.populationStat.findMany({
-      where: { isPublished: true },
-      orderBy: { year: 'desc' },
-    });
+  async findPublished(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = { isPublished: true };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.populationStat.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { year: 'desc' },
+      }),
+      this.prisma.populationStat.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
   async findById(id: string) {

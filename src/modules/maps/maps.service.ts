@@ -1,5 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import {
+  buildSearchFilter,
+  paginate,
+  resolvePagination,
+} from '../../common/utils/pagination.util';
 import { CreateMapCategoryDto } from './dto/create-map-category.dto';
 import { UpdateMapCategoryDto } from './dto/update-map-category.dto';
 import { CreateMarkerDto } from './dto/create-marker.dto';
@@ -54,20 +60,51 @@ export class MapsService {
     });
   }
 
-  async findAllMarkers() {
-    return this.prisma.mapMarker.findMany({
-      orderBy: { name: 'asc' },
-      include: { category: true },
-    });
+  async findAllMarkers(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.mapMarker.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { name: 'asc' },
+        include: { category: true },
+      }),
+      this.prisma.mapMarker.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
-  async findMarkersByCategory(categoryId: string) {
-    return this.prisma.mapMarker.findMany({
-      where: { categoryId },
-      include: { category: true },
-    });
+  async findMarkersByCategory(categoryId: string, query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      categoryId,
+      ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.mapMarker.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { name: 'asc' },
+        include: { category: true },
+      }),
+      this.prisma.mapMarker.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
+  /**
+   * Sengaja TIDAK dipaginasi: peta di frontend harus menggambar
+   * seluruh pin sekaligus, bukan 10 pin per halaman.
+   */
   async findActiveMarkers() {
     return this.prisma.mapMarker.findMany({
       where: { isActive: true },

@@ -8,10 +8,11 @@ import {
   Delete,
   UseGuards,
   Req,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Request } from 'express';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { NewsService } from './news.service';
 import { CreateNewsDto } from './dto/create-news.dto';
 import { UpdateNewsDto } from './dto/update-news.dto';
@@ -33,8 +34,8 @@ export class NewsController {
   }
 
   @Get()
-  findAllNews() {
-    return this.newsService.findAllNews();
+  findAllNews(@Query() query: PaginationQueryDto) {
+    return this.newsService.findAllNews(query);
   }
 
   @Get(':slug')

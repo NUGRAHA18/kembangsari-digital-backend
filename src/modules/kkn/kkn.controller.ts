@@ -8,10 +8,12 @@ import {
   Delete,
   UseGuards,
   ParseEnumPipe,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { KKNSubProgram } from '@prisma/client';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { KknService } from './kkn.service';
 import { CreateKknProgramDto } from './dto/create-kkn-program.dto';
 import { UpdateKknProgramDto } from './dto/update-kkn-program.dto';
@@ -33,21 +35,22 @@ export class KknController {
   }
 
   @Get('program')
-  findAllPrograms() {
-    return this.kknService.findAllPrograms();
+  findAllPrograms(@Query() query: PaginationQueryDto) {
+    return this.kknService.findAllPrograms(query);
   }
 
   @Get('program/active')
-  findActivePrograms() {
-    return this.kknService.findActivePrograms();
+  findActivePrograms(@Query() query: PaginationQueryDto) {
+    return this.kknService.findActivePrograms(query);
   }
 
   @Get('program/sub/:subProgram')
   findProgramsBySubProgram(
     @Param('subProgram', new ParseEnumPipe(KKNSubProgram))
     subProgram: KKNSubProgram,
+    @Query() query: PaginationQueryDto,
   ) {
-    return this.kknService.findProgramsBySubProgram(subProgram);
+    return this.kknService.findProgramsBySubProgram(subProgram, query);
   }
 
   @Get('program/:slug')
@@ -79,8 +82,11 @@ export class KknController {
   }
 
   @Get('activity/program/:programId')
-  findActivitiesByProgram(@Param('programId') programId: string) {
-    return this.kknService.findActivitiesByProgram(programId);
+  findActivitiesByProgram(
+    @Param('programId') programId: string,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.kknService.findActivitiesByProgram(programId, query);
   }
 
   @Get('activity/:id')

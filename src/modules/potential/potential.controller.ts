@@ -7,9 +7,11 @@ import {
   Patch,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { PotentialService } from './potential.service';
 import { CreatePotentialDto } from './dto/create-potential.dto';
 import { UpdatePotentialDto } from './dto/update-potential.dto';
@@ -31,13 +33,13 @@ export class PotentialController {
   }
 
   @Get()
-  findAll() {
-    return this.potentialService.findAll();
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.potentialService.findAll(query);
   }
 
   @Get('active')
-  findActive() {
-    return this.potentialService.findActive();
+  findActive(@Query() query: PaginationQueryDto) {
+    return this.potentialService.findActive(query);
   }
 
   @Get(':slug')

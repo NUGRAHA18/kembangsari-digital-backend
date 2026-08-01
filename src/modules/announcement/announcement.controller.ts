@@ -7,9 +7,11 @@ import {
   Patch,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { AnnouncementService } from './announcement.service';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dto/update-announcement.dto';
@@ -27,13 +29,13 @@ export class AnnouncementController {
   }
 
   @Get()
-  findAll() {
-    return this.announcementService.findAll();
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.announcementService.findAll(query);
   }
 
   @Get('active')
-  findActive() {
-    return this.announcementService.findActive();
+  findActive(@Query() query: PaginationQueryDto) {
+    return this.announcementService.findActive(query);
   }
 
   @Get(':id')

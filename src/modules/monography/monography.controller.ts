@@ -7,9 +7,11 @@ import {
   Patch,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { MonographyService } from './monography.service';
 import { CreatePopulationStatDto } from './dto/create-population-stat.dto';
 import { UpdatePopulationStatDto } from './dto/update-population-stat.dto';
@@ -27,13 +29,13 @@ export class MonographyController {
   }
 
   @Get()
-  findAll() {
-    return this.monographyService.findAll();
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.monographyService.findAll(query);
   }
 
   @Get('published')
-  findPublished() {
-    return this.monographyService.findPublished();
+  findPublished(@Query() query: PaginationQueryDto) {
+    return this.monographyService.findPublished(query);
   }
 
   @Get('year/:year')

@@ -7,9 +7,11 @@ import {
   Patch,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { MapsService } from './maps.service';
 import { CreateMapCategoryDto } from './dto/create-map-category.dto';
 import { UpdateMapCategoryDto } from './dto/update-map-category.dto';
@@ -64,8 +66,8 @@ export class MapsController {
   }
 
   @Get('marker')
-  findAllMarkers() {
-    return this.mapsService.findAllMarkers();
+  findAllMarkers(@Query() query: PaginationQueryDto) {
+    return this.mapsService.findAllMarkers(query);
   }
 
   @Get('marker/active')
@@ -74,8 +76,11 @@ export class MapsController {
   }
 
   @Get('marker/category/:categoryId')
-  findMarkersByCategory(@Param('categoryId') categoryId: string) {
-    return this.mapsService.findMarkersByCategory(categoryId);
+  findMarkersByCategory(
+    @Param('categoryId') categoryId: string,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.mapsService.findMarkersByCategory(categoryId, query);
   }
 
   @Get('marker/:id')

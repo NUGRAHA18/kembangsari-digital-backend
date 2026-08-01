@@ -1,5 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import {
+  buildSearchFilter,
+  paginate,
+  resolvePagination,
+} from '../../common/utils/pagination.util';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dto/update-announcement.dto';
 
@@ -11,17 +17,43 @@ export class AnnouncementService {
     return this.prisma.announcement.create({ data: dto });
   }
 
-  async findAll() {
-    return this.prisma.announcement.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
+  async findAll(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      ...buildSearchFilter(query?.search, ['title', 'content']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.announcement.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.announcement.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
-  async findActive() {
-    return this.prisma.announcement.findMany({
-      where: { isActive: true },
-      orderBy: { createdAt: 'desc' },
-    });
+  async findActive(query?: PaginationQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = {
+      isActive: true,
+      ...buildSearchFilter(query?.search, ['title', 'content']),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.announcement.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.announcement.count({ where }),
+    ]);
+
+    return paginate(data, total, page, limit);
   }
 
   async findById(id: string) {
