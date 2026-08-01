@@ -15,6 +15,7 @@ import { UmkmModule } from './modules/umkm/umkm.module';
 import { PotentialModule } from './modules/potential/potential.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { KknModule } from './modules/kkn/kkn.module';
+import { UploadModule } from './modules/upload/upload.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { KknModule } from './modules/kkn/kkn.module';
     PotentialModule,
     SettingsModule,
     KknModule,
+    UploadModule,
   ],
 })
 export class AppModule {}
