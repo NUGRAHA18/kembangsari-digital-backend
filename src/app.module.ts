@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -22,6 +24,9 @@ import { UploadModule } from './modules/upload/upload.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    // Batas umum: 100 permintaan per menit per IP. Endpoint yang lebih
+    // sensitif menurunkannya sendiri lewat @Throttle, lihat AuthController.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     PrismaModule,
     AuthModule,
     HealthModule,
@@ -37,6 +42,12 @@ import { UploadModule } from './modules/upload/upload.module';
     SettingsModule,
     KknModule,
     UploadModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}
