@@ -77,7 +77,13 @@ Jangan lupa masukkan `.env.local` / `.env` ke `.gitignore` frontend.
 
 ### CORS
 
-Backend sudah mengizinkan **semua origin** (`app.enableCors()`), jadi frontend dari port berapa pun bisa memanggilnya tanpa konfigurasi. Ini akan dipersempit ke domain frontend sebelum production.
+Backend hanya mengizinkan origin yang terdaftar di variabel `CORS_ORIGINS`. Nilai bawaan `http://localhost:3001`; isi `.env` backend bila frontend Anda jalan di port lain, contohnya:
+
+```env
+CORS_ORIGINS="http://localhost:3001,http://localhost:5173"
+```
+
+Untuk production, daftarkan domain frontend beserta domain preview-nya, dipisahkan koma. Origin yang tidak terdaftar tidak akan menerima header `Access-Control-Allow-Origin` sehingga ditolak browser.
 
 ---
 
@@ -247,22 +253,43 @@ Tangani kedua bentuk itu di satu helper.
 
 | Halaman | Endpoint |
 |---------|----------|
-| Beranda | `GET /announcement/active?limit=3`, `GET /news?limit=6`, `GET /agenda/upcoming?limit=4`, `GET /gallery/item/featured?limit=8`, `GET /settings` |
-| Daftar berita | `GET /news?page=1&limit=9`, `GET /news/category/all` |
+| Beranda | `GET /announcement/active?limit=3`, `GET /news/published?limit=6`, `GET /agenda/upcoming?limit=4`, `GET /gallery/item/featured?limit=8`, `GET /settings` |
+| Daftar berita | `GET /news/published?page=1&limit=9`, `GET /news/category/all` |
+| Filter kategori berita | `GET /news/published?categoryId=<id kategori>` |
 | Detail berita | `GET /news/:slug` |
 | Profil padukuhan | `GET /profile`, `GET /profile/:slug` |
 | Agenda | `GET /agenda?page=1`, `GET /agenda/upcoming` |
+| Detail agenda | `GET /agenda/:slug` (menerima cuid juga) |
 | Pengumuman | `GET /announcement/active` |
 | Monografi | `GET /monography/published`, `GET /monography/year/:year` |
 | Peta digital | `GET /maps/marker/active` (array polos), `GET /maps/category` |
 | Galeri | `GET /gallery/album`, `GET /gallery/album/:slug` |
 | UMKM | `GET /umkm/active?page=1`, `GET /umkm/:slug` |
 | Potensi | `GET /potential/active?page=1`, `GET /potential/:slug` |
+| Filter kategori potensi | `GET /potential/active?category=PERTANIAN` |
 | Program KKN | `GET /kkn/program/active`, `GET /kkn/program/:slug`, `GET /kkn/activity/program/:programId` |
 
 ### Dashboard admin (perlu token)
 
-Pola seragam untuk setiap modul: `POST` untuk membuat, `PATCH /:id` untuk mengubah, `DELETE /:id` untuk menghapus. Untuk daftar di admin gunakan endpoint yang **tanpa** filter `active`/`published` agar draf ikut terlihat — misalnya `GET /umkm` (semua) alih-alih `GET /umkm/active`.
+Pola seragam untuk setiap modul: `POST` untuk membuat, `PATCH /:id` untuk mengubah, `DELETE /:id` untuk menghapus.
+
+Untuk daftar di admin gunakan endpoint yang **tanpa** akhiran `active`/`published` agar draf ikut terlihat — misalnya `GET /umkm` alih-alih `GET /umkm/active`. Endpoint versi lengkap ini **wajib membawa token**; tanpa token jawabannya `401`:
+
+`GET /news`, `/announcement`, `/monography`, `/umkm`, `/potential`, `/kkn/program`, `/maps/marker`.
+
+### Data tersembunyi tidak lagi bocor ke publik
+
+Endpoint detail menyesuaikan diri dengan ada tidaknya token. Tanpa token, record yang `isActive: false` / `isPublished: false` / `published: false` dijawab `404` seolah tidak ada — termasuk lewat tebakan slug. Dengan token, record yang sama terbaca `200` sehingga admin tetap bisa mengeditnya.
+
+Berlaku untuk `GET /news/:slug`, `/umkm/:slug`, `/potential/:slug`, `/kkn/program/:slug`, `/announcement/:id`, `/monography/:id`, `/monography/year/:year`, `/maps/marker/:id`, `/maps/marker/category/:categoryId`, dan `/kkn/program/sub/:subProgram`.
+
+### Parameter query yang salah kini ditolak
+
+`ValidationPipe` memakai `forbidNonWhitelisted`, jadi parameter di luar kontrak dijawab `400` (`"property kategori should not exist"`) alih-alih diabaikan diam-diam. Kalau sebuah filter terasa tidak berfungsi, sekarang backend akan bilang — periksa nama parameternya.
+
+### Rate limit
+
+Batas umum 100 permintaan per menit per IP; `POST /auth/login` dibatasi 5 per menit. Melewati batas menghasilkan `429`.
 
 ---
 
