@@ -6,6 +6,7 @@ import {
   paginate,
   resolvePagination,
 } from '../../common/utils/pagination.util';
+import { generateUniqueSlug } from '../../common/utils/slug.util';
 import { CreateAgendaDto } from './dto/create-agenda.dto';
 import { UpdateAgendaDto } from './dto/update-agenda.dto';
 
@@ -14,7 +15,16 @@ export class AgendaService {
   constructor(private prisma: PrismaService) {}
 
   async create(dto: CreateAgendaDto) {
-    return this.prisma.agenda.create({ data: dto });
+    const slug = dto.slug ?? (await this.buildSlug(dto.title));
+    return this.prisma.agenda.create({ data: { ...dto, slug } });
+  }
+
+  private buildSlug(title: string) {
+    return generateUniqueSlug(
+      title,
+      async (slug) => (await this.prisma.agenda.count({ where: { slug } })) > 0,
+      'agenda',
+    );
   }
 
   async findAll(query?: PaginationQueryDto) {
@@ -54,6 +64,19 @@ export class AgendaService {
     ]);
 
     return paginate(data, total, page, limit);
+  }
+
+  /**
+   * Menerima cuid maupun slug pada URL yang sama, sehingga tautan yang
+   * sudah beredar (`/agenda/<id>`) tetap hidup sementara halaman detail
+   * frontend memakai slug yang bisa dibagikan ke grup WhatsApp.
+   */
+  async findByIdOrSlug(idOrSlug: string) {
+    const agenda = await this.prisma.agenda.findFirst({
+      where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
+    });
+    if (!agenda) throw new NotFoundException('Agenda tidak ditemukan');
+    return agenda;
   }
 
   async findById(id: string) {

@@ -1,11 +1,6 @@
-import {
-  IsBoolean,
-  IsInt,
-  IsNotEmpty,
-  IsObject,
-  IsOptional,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsInt, IsNotEmpty, IsOptional, Min } from 'class-validator';
+import { IsEmploymentData } from './employment-data.validator';
+import type { EmploymentData } from './employment-data.validator';
 
 export class CreatePopulationStatDto {
   @IsInt()
@@ -65,10 +60,11 @@ export class CreatePopulationStatDto {
   @Min(0)
   educationNoSchool?: number;
 
-  // Pekerjaan (data fleksibel, mis. { "PETANI": 120, "PNS": 15 })
-  @IsObject()
+  // Pekerjaan. Kunci mengikuti enum EmploymentStatus, seluruhnya opsional,
+  // mis. { "PETANI": 180, "BURUH": 95, "PNS": 22 }
   @IsOptional()
-  employmentData?: Record<string, number>;
+  @IsEmploymentData()
+  employmentData?: EmploymentData;
 
   // Agama
   @IsInt()

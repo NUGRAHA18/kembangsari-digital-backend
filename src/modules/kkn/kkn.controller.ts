@@ -9,10 +9,12 @@ import {
   UseGuards,
   ParseEnumPipe,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { KKNSubProgram } from '@prisma/client';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../auth/guards/optional-jwt-auth.guard';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { KknService } from './kkn.service';
 import { CreateKknProgramDto } from './dto/create-kkn-program.dto';
@@ -35,6 +37,8 @@ export class KknController {
   }
 
   @Get('program')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   findAllPrograms(@Query() query: PaginationQueryDto) {
     return this.kknService.findAllPrograms(query);
   }
@@ -45,17 +49,24 @@ export class KknController {
   }
 
   @Get('program/sub/:subProgram')
+  @UseGuards(OptionalJwtAuthGuard)
   findProgramsBySubProgram(
     @Param('subProgram', new ParseEnumPipe(KKNSubProgram))
     subProgram: KKNSubProgram,
     @Query() query: PaginationQueryDto,
+    @Req() req: any,
   ) {
-    return this.kknService.findProgramsBySubProgram(subProgram, query);
+    return this.kknService.findProgramsBySubProgram(
+      subProgram,
+      query,
+      Boolean(req.user),
+    );
   }
 
   @Get('program/:slug')
-  findProgramBySlug(@Param('slug') slug: string) {
-    return this.kknService.findProgramBySlug(slug);
+  @UseGuards(OptionalJwtAuthGuard)
+  findProgramBySlug(@Param('slug') slug: string, @Req() req: any) {
+    return this.kknService.findProgramBySlug(slug, Boolean(req.user));
   }
 
   @Patch('program/:id')

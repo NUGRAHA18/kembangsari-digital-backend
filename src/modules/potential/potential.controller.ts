@@ -8,11 +8,13 @@ import {
   Delete,
   UseGuards,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { OptionalJwtAuthGuard } from '../../auth/guards/optional-jwt-auth.guard';
 import { PotentialService } from './potential.service';
+import { PotentialQueryDto } from './dto/potential-query.dto';
 import { CreatePotentialDto } from './dto/create-potential.dto';
 import { UpdatePotentialDto } from './dto/update-potential.dto';
 import { CreatePotentialImageDto } from './dto/create-potential-image.dto';
@@ -33,18 +35,21 @@ export class PotentialController {
   }
 
   @Get()
-  findAll(@Query() query: PaginationQueryDto) {
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  findAll(@Query() query: PotentialQueryDto) {
     return this.potentialService.findAll(query);
   }
 
   @Get('active')
-  findActive(@Query() query: PaginationQueryDto) {
+  findActive(@Query() query: PotentialQueryDto) {
     return this.potentialService.findActive(query);
   }
 
   @Get(':slug')
-  findBySlug(@Param('slug') slug: string) {
-    return this.potentialService.findBySlug(slug);
+  @UseGuards(OptionalJwtAuthGuard)
+  findBySlug(@Param('slug') slug: string, @Req() req: any) {
+    return this.potentialService.findBySlug(slug, Boolean(req.user));
   }
 
   @Patch(':id')

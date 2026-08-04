@@ -50,15 +50,27 @@ export class MonographyService {
     return paginate(data, total, page, limit);
   }
 
-  async findById(id: string) {
-    const stat = await this.prisma.populationStat.findUnique({ where: { id } });
+  /**
+   * Tahun yang belum dipublikasikan hanya boleh dibaca pemanggil yang
+   * membawa token. Untuk publik ia harus terasa seperti tidak ada.
+   */
+  async findById(id: string, includeUnpublished = false) {
+    const stat = await this.prisma.populationStat.findFirst({
+      where: {
+        id,
+        ...(includeUnpublished ? {} : { isPublished: true }),
+      },
+    });
     if (!stat) throw new NotFoundException('Data statistik tidak ditemukan');
     return stat;
   }
 
-  async findByYear(year: number) {
-    const stat = await this.prisma.populationStat.findUnique({
-      where: { year },
+  async findByYear(year: number, includeUnpublished = false) {
+    const stat = await this.prisma.populationStat.findFirst({
+      where: {
+        year,
+        ...(includeUnpublished ? {} : { isPublished: true }),
+      },
     });
     if (!stat)
       throw new NotFoundException(
@@ -68,12 +80,12 @@ export class MonographyService {
   }
 
   async update(id: string, dto: UpdatePopulationStatDto) {
-    await this.findById(id);
+    await this.findById(id, true);
     return this.prisma.populationStat.update({ where: { id }, data: dto });
   }
 
   async remove(id: string) {
-    await this.findById(id);
+    await this.findById(id, true);
     return this.prisma.populationStat.delete({ where: { id } });
   }
 }

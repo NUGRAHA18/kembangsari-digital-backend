@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import {
   buildSearchFilter,
   paginate,
   resolvePagination,
 } from '../../common/utils/pagination.util';
+import { PotentialQueryDto } from './dto/potential-query.dto';
 import { CreatePotentialDto } from './dto/create-potential.dto';
 import { UpdatePotentialDto } from './dto/update-potential.dto';
 import { CreatePotentialImageDto } from './dto/create-potential-image.dto';
@@ -21,11 +21,17 @@ export class PotentialService {
     return this.prisma.potential.create({ data: dto });
   }
 
-  async findAll(query?: PaginationQueryDto) {
-    const { page, limit, skip, take } = resolvePagination(query);
-    const where = {
+  private buildPotentialWhere(query: PotentialQueryDto | undefined) {
+    return {
+      ...(query?.category ? { category: query.category } : {}),
       ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
     };
+  }
+
+  /** Admin: seluruh potensi, termasuk yang dinonaktifkan. */
+  async findAll(query?: PotentialQueryDto) {
+    const { page, limit, skip, take } = resolvePagination(query);
+    const where = this.buildPotentialWhere(query);
 
     const [data, total] = await this.prisma.$transaction([
       this.prisma.potential.findMany({
@@ -41,11 +47,12 @@ export class PotentialService {
     return paginate(data, total, page, limit);
   }
 
-  async findActive(query?: PaginationQueryDto) {
+  /** Publik: hanya potensi yang aktif. */
+  async findActive(query?: PotentialQueryDto) {
     const { page, limit, skip, take } = resolvePagination(query);
     const where = {
       isActive: true,
-      ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
+      ...this.buildPotentialWhere(query),
     };
 
     const [data, total] = await this.prisma.$transaction([
@@ -62,9 +69,16 @@ export class PotentialService {
     return paginate(data, total, page, limit);
   }
 
-  async findBySlug(slug: string) {
-    const potential = await this.prisma.potential.findUnique({
-      where: { slug },
+  /**
+   * Potensi nonaktif hanya boleh dibaca pemanggil yang membawa token,
+   * supaya keberadaannya tidak bocor lewat tebakan slug.
+   */
+  async findBySlug(slug: string, includeInactive = false) {
+    const potential = await this.prisma.potential.findFirst({
+      where: {
+        slug,
+        ...(includeInactive ? {} : { isActive: true }),
+      },
       include: { images: { orderBy: { createdAt: 'desc' } } },
     });
     if (!potential) throw new NotFoundException('Potensi tidak ditemukan');

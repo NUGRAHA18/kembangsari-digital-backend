@@ -62,9 +62,16 @@ export class UmkmService {
     return paginate(data, total, page, limit);
   }
 
-  async findBySlug(slug: string) {
-    const umkm = await this.prisma.uMKM.findUnique({
-      where: { slug },
+  /**
+   * UMKM nonaktif hanya boleh dibaca pemanggil yang membawa token,
+   * supaya keberadaannya tidak bocor lewat tebakan slug.
+   */
+  async findBySlug(slug: string, includeInactive = false) {
+    const umkm = await this.prisma.uMKM.findFirst({
+      where: {
+        slug,
+        ...(includeInactive ? {} : { isActive: true }),
+      },
       include: { images: { orderBy: { createdAt: 'desc' } } },
     });
     if (!umkm) throw new NotFoundException('UMKM tidak ditemukan');

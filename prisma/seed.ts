@@ -146,8 +146,7 @@ Bapak Suparjo
 - RT 04: Bapak Sukirman`,
       thumbnail: photo('struktur-kembangsari'),
       metaTitle: 'Struktur Organisasi Padukuhan Kembangsari',
-      metaDescription:
-        'Susunan perangkat dan pengurus Padukuhan Kembangsari.',
+      metaDescription: 'Susunan perangkat dan pengurus Padukuhan Kembangsari.',
     },
   ];
 
@@ -285,67 +284,80 @@ Bapak Suparjo
   console.log(`✓ ${newsData.length} berita`);
 
   // ==================== AGENDA ====================
-  // Agenda tidak punya kolom unik, jadi data lama dibersihkan dulu
-  // supaya seed bisa dijalankan berulang tanpa menumpuk duplikat.
-  await prisma.agenda.deleteMany();
-  await prisma.agenda.createMany({
-    data: [
-      {
-        title: 'Kerja Bakti Mingguan',
-        description:
-          'Kerja bakti rutin membersihkan lingkungan padukuhan. Warga diharapkan membawa peralatan masing-masing.',
-        location: 'Balai Padukuhan Kembangsari',
-        startDate: daysFromNow(3, 7),
-        endDate: daysFromNow(3, 11),
-      },
-      {
-        title: 'Rapat Koordinasi RT dan RW',
-        description:
-          'Rapat rutin membahas program kerja dan evaluasi kegiatan bulan berjalan.',
-        location: 'Rumah Bapak Dukuh',
-        startDate: daysFromNow(7, 19),
-        endDate: daysFromNow(7, 21),
-      },
-      {
-        title: 'Posyandu Balita Melati',
-        description:
-          'Penimbangan, imunisasi, dan pemberian makanan tambahan untuk balita.',
-        location: 'Pos Posyandu Melati',
-        startDate: daysFromNow(10, 9),
-        endDate: daysFromNow(10, 12),
-      },
-      {
-        title: 'Pengajian Rutin Malam Jumat',
-        description: 'Pengajian rutin bersama warga Padukuhan Kembangsari.',
-        location: 'Masjid Al-Barakah',
-        startDate: daysFromNow(14, 19),
-      },
-      {
-        title: 'Pelatihan Pemasaran Digital UMKM',
-        description:
-          'Pelatihan pemanfaatan media sosial untuk memasarkan produk UMKM.',
-        location: 'Balai Padukuhan Kembangsari',
-        startDate: daysFromNow(21, 13),
-        endDate: daysFromNow(21, 16),
-      },
-      {
-        title: 'Musyawarah Perencanaan Pembangunan',
-        description:
-          'Penyusunan usulan prioritas pembangunan padukuhan untuk tahun anggaran berikutnya.',
-        location: 'Balai Padukuhan Kembangsari',
-        startDate: daysFromNow(-14, 9),
-        endDate: daysFromNow(-14, 12),
-      },
-      {
-        title: 'Senam Sehat Bersama Lansia',
-        description: 'Senam pagi bersama warga lanjut usia.',
-        location: 'Lapangan Kembangsari',
-        startDate: daysFromNow(-7, 6),
-        endDate: daysFromNow(-7, 8),
-      },
-    ],
-  });
-  console.log('✓ 7 agenda (3 lampau, 4 mendatang)');
+  // Sejak agenda punya kolom `slug` yang unik, seed cukup di-upsert seperti
+  // modul lain. Id agenda jadi stabil antar-seed, sehingga tautan detail
+  // yang sudah dibagikan tidak berubah setiap kali data disegarkan.
+  const agendaData = [
+    {
+      title: 'Kerja Bakti Mingguan',
+      slug: 'kerja-bakti-mingguan',
+      description:
+        'Kerja bakti rutin membersihkan lingkungan padukuhan. Warga diharapkan membawa peralatan masing-masing.',
+      location: 'Balai Padukuhan Kembangsari',
+      startDate: daysFromNow(3, 7),
+      endDate: daysFromNow(3, 11),
+    },
+    {
+      title: 'Rapat Koordinasi RT dan RW',
+      slug: 'rapat-koordinasi-rt-dan-rw',
+      description:
+        'Rapat rutin membahas program kerja dan evaluasi kegiatan bulan berjalan.',
+      location: 'Rumah Bapak Dukuh',
+      startDate: daysFromNow(7, 19),
+      endDate: daysFromNow(7, 21),
+    },
+    {
+      title: 'Posyandu Balita Melati',
+      slug: 'posyandu-balita-melati',
+      description:
+        'Penimbangan, imunisasi, dan pemberian makanan tambahan untuk balita.',
+      location: 'Pos Posyandu Melati',
+      startDate: daysFromNow(10, 9),
+      endDate: daysFromNow(10, 12),
+    },
+    {
+      title: 'Pengajian Rutin Malam Jumat',
+      slug: 'pengajian-rutin-malam-jumat',
+      description: 'Pengajian rutin bersama warga Padukuhan Kembangsari.',
+      location: 'Masjid Al-Barakah',
+      startDate: daysFromNow(14, 19),
+    },
+    {
+      title: 'Pelatihan Pemasaran Digital UMKM',
+      slug: 'pelatihan-pemasaran-digital-umkm',
+      description:
+        'Pelatihan pemanfaatan media sosial untuk memasarkan produk UMKM.',
+      location: 'Balai Padukuhan Kembangsari',
+      startDate: daysFromNow(21, 13),
+      endDate: daysFromNow(21, 16),
+    },
+    {
+      title: 'Musyawarah Perencanaan Pembangunan',
+      slug: 'musyawarah-perencanaan-pembangunan',
+      description:
+        'Penyusunan usulan prioritas pembangunan padukuhan untuk tahun anggaran berikutnya.',
+      location: 'Balai Padukuhan Kembangsari',
+      startDate: daysFromNow(-14, 9),
+      endDate: daysFromNow(-14, 12),
+    },
+    {
+      title: 'Senam Sehat Bersama Lansia',
+      slug: 'senam-sehat-bersama-lansia',
+      description: 'Senam pagi bersama warga lanjut usia.',
+      location: 'Lapangan Kembangsari',
+      startDate: daysFromNow(-7, 6),
+      endDate: daysFromNow(-7, 8),
+    },
+  ];
+
+  for (const agenda of agendaData) {
+    await prisma.agenda.upsert({
+      where: { slug: agenda.slug },
+      update: agenda,
+      create: agenda,
+    });
+  }
+  console.log(`✓ ${agendaData.length} agenda (3 lampau, 4 mendatang)`);
 
   // ==================== ANNOUNCEMENT ====================
   await prisma.announcement.deleteMany();
@@ -520,6 +532,20 @@ Bapak Suparjo
       religionIslam: 470,
       religionProtestant: 6,
       religionCatholic: 6,
+      // Kunci mengikuti enum EmploymentStatus, lihat employment-data.validator.ts
+      employmentData: {
+        PETANI: 128,
+        BURUH: 71,
+        PEDAGANG: 34,
+        WIRASWASTA: 29,
+        KARYAWAN_SWASTA: 41,
+        PNS: 19,
+        GURU_DOSEN: 11,
+        TENAGA_KESEHATAN: 5,
+        IBU_RUMAH_TANGGA: 88,
+        TIDAK_BEKERJA: 46,
+        LAINNYA: 10,
+      },
       isPublished: true,
     },
     {
@@ -541,6 +567,19 @@ Bapak Suparjo
       religionIslam: 488,
       religionProtestant: 6,
       religionCatholic: 6,
+      employmentData: {
+        PETANI: 131,
+        BURUH: 73,
+        PEDAGANG: 36,
+        WIRASWASTA: 32,
+        KARYAWAN_SWASTA: 44,
+        PNS: 20,
+        GURU_DOSEN: 12,
+        TENAGA_KESEHATAN: 6,
+        IBU_RUMAH_TANGGA: 90,
+        TIDAK_BEKERJA: 45,
+        LAINNYA: 11,
+      },
       isPublished: true,
     },
     {
@@ -562,6 +601,19 @@ Bapak Suparjo
       religionIslam: 501,
       religionProtestant: 7,
       religionCatholic: 6,
+      employmentData: {
+        PETANI: 133,
+        BURUH: 75,
+        PEDAGANG: 38,
+        WIRASWASTA: 35,
+        KARYAWAN_SWASTA: 47,
+        PNS: 21,
+        GURU_DOSEN: 12,
+        TENAGA_KESEHATAN: 6,
+        IBU_RUMAH_TANGGA: 92,
+        TIDAK_BEKERJA: 44,
+        LAINNYA: 11,
+      },
       isPublished: false,
     },
   ];
@@ -913,7 +965,8 @@ Matematika, Bahasa Indonesia, Bahasa Inggris, dan IPA.`,
         },
         {
           title: 'Kelas Matematika Dasar',
-          description: 'Pendampingan materi perkalian dan pembagian untuk kelas 3-4 SD.',
+          description:
+            'Pendampingan materi perkalian dan pembagian untuk kelas 3-4 SD.',
           dayOffset: -38,
         },
         {
@@ -941,12 +994,14 @@ Program ini mendorong warga memanfaatkan pekarangan rumah untuk menanam sayuran 
       activities: [
         {
           title: 'Pembagian Bibit Sayuran',
-          description: 'Distribusi bibit cabai, terong, dan tomat kepada 60 keluarga.',
+          description:
+            'Distribusi bibit cabai, terong, dan tomat kepada 60 keluarga.',
           dayOffset: -40,
         },
         {
           title: 'Pelatihan Pembuatan Kompos',
-          description: 'Praktik mengolah sampah organik rumah tangga menjadi kompos.',
+          description:
+            'Praktik mengolah sampah organik rumah tangga menjadi kompos.',
           dayOffset: -25,
         },
       ],

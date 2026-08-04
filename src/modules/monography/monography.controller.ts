@@ -8,9 +8,11 @@ import {
   Delete,
   UseGuards,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../auth/guards/optional-jwt-auth.guard';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { MonographyService } from './monography.service';
 import { CreatePopulationStatDto } from './dto/create-population-stat.dto';
@@ -29,6 +31,8 @@ export class MonographyController {
   }
 
   @Get()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   findAll(@Query() query: PaginationQueryDto) {
     return this.monographyService.findAll(query);
   }
@@ -39,13 +43,15 @@ export class MonographyController {
   }
 
   @Get('year/:year')
-  findByYear(@Param('year') year: string) {
-    return this.monographyService.findByYear(parseInt(year));
+  @UseGuards(OptionalJwtAuthGuard)
+  findByYear(@Param('year') year: string, @Req() req: any) {
+    return this.monographyService.findByYear(parseInt(year), Boolean(req.user));
   }
 
   @Get(':id')
-  findById(@Param('id') id: string) {
-    return this.monographyService.findById(id);
+  @UseGuards(OptionalJwtAuthGuard)
+  findById(@Param('id') id: string, @Req() req: any) {
+    return this.monographyService.findById(id, Boolean(req.user));
   }
 
   @Patch(':id')

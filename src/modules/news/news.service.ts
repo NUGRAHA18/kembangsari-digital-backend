@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import {
   buildSearchFilter,
   paginate,
   resolvePagination,
 } from '../../common/utils/pagination.util';
+import { NewsQueryDto } from './dto/news-query.dto';
 import { CreateNewsDto } from './dto/create-news.dto';
 import { UpdateNewsDto } from './dto/update-news.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -27,9 +27,14 @@ export class NewsService {
     });
   }
 
-  async findAllNews(query?: PaginationQueryDto) {
+  private async listNews(
+    query: NewsQueryDto | undefined,
+    publishedOnly: boolean,
+  ) {
     const { page, limit, skip, take } = resolvePagination(query);
     const where = {
+      ...(publishedOnly ? { published: true } : {}),
+      ...(query?.categoryId ? { categoryId: query.categoryId } : {}),
       ...buildSearchFilter(query?.search, ['title', 'content']),
     };
 
@@ -50,9 +55,27 @@ export class NewsService {
     return paginate(data, total, page, limit);
   }
 
-  async findNewsBySlug(slug: string) {
-    const news = await this.prisma.news.findUnique({
-      where: { slug },
+  /** Admin: seluruh berita, termasuk yang masih berstatus draf. */
+  async findAllNews(query?: NewsQueryDto) {
+    return this.listNews(query, false);
+  }
+
+  /** Publik: hanya berita yang sudah terbit. */
+  async findAllPublished(query?: NewsQueryDto) {
+    return this.listNews(query, true);
+  }
+
+  /**
+   * Draf hanya boleh dibaca pemanggil yang membawa token. Tanpa itu, berita
+   * yang belum terbit harus terasa seperti tidak ada — 404, bukan 403 —
+   * supaya keberadaannya pun tidak bocor lewat tebakan slug.
+   */
+  async findNewsBySlug(slug: string, includeUnpublished = false) {
+    const news = await this.prisma.news.findFirst({
+      where: {
+        slug,
+        ...(includeUnpublished ? {} : { published: true }),
+      },
       include: {
         category: true,
         createdBy: { select: { id: true, name: true } },

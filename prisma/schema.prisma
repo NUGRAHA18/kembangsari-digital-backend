@@ -44,7 +44,7 @@ enum EmploymentStatus {
   PEDAGANG
   GURU_DOSEN
   TENAGA_KESEHATAN
-  PENSILINAN
+  PENSIUNAN
   SERABUTAN
   IBU_RUMAH_TANGGA
   TIDAK_BEKERJA
@@ -155,6 +155,7 @@ model News {
 model Agenda {
   id          String    @id @default(cuid())
   title       String
+  slug        String    @unique
   description String?
   location    String?
   startDate   DateTime

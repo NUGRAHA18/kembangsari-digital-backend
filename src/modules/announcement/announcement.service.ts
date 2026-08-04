@@ -56,9 +56,16 @@ export class AnnouncementService {
     return paginate(data, total, page, limit);
   }
 
-  async findById(id: string) {
-    const announcement = await this.prisma.announcement.findUnique({
-      where: { id },
+  /**
+   * Pengumuman nonaktif hanya boleh dibaca pemanggil yang membawa token.
+   * Untuk publik ia harus terasa seperti tidak ada — 404, bukan 403.
+   */
+  async findById(id: string, includeInactive = false) {
+    const announcement = await this.prisma.announcement.findFirst({
+      where: {
+        id,
+        ...(includeInactive ? {} : { isActive: true }),
+      },
     });
     if (!announcement)
       throw new NotFoundException('Pengumuman tidak ditemukan');
@@ -66,12 +73,12 @@ export class AnnouncementService {
   }
 
   async update(id: string, dto: UpdateAnnouncementDto) {
-    await this.findById(id);
+    await this.findById(id, true);
     return this.prisma.announcement.update({ where: { id }, data: dto });
   }
 
   async remove(id: string) {
-    await this.findById(id);
+    await this.findById(id, true);
     return this.prisma.announcement.delete({ where: { id } });
   }
 }

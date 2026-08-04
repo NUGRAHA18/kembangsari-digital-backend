@@ -8,9 +8,11 @@ import {
   Delete,
   UseGuards,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../auth/guards/optional-jwt-auth.guard';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { AnnouncementService } from './announcement.service';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
@@ -29,6 +31,8 @@ export class AnnouncementController {
   }
 
   @Get()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   findAll(@Query() query: PaginationQueryDto) {
     return this.announcementService.findAll(query);
   }
@@ -39,8 +43,9 @@ export class AnnouncementController {
   }
 
   @Get(':id')
-  findById(@Param('id') id: string) {
-    return this.announcementService.findById(id);
+  @UseGuards(OptionalJwtAuthGuard)
+  findById(@Param('id') id: string, @Req() req: any) {
+    return this.announcementService.findById(id, Boolean(req.user));
   }
 
   @Patch(':id')

@@ -8,9 +8,11 @@ import {
   Delete,
   UseGuards,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../auth/guards/optional-jwt-auth.guard';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { MapsService } from './maps.service';
 import { CreateMapCategoryDto } from './dto/create-map-category.dto';
@@ -66,6 +68,8 @@ export class MapsController {
   }
 
   @Get('marker')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   findAllMarkers(@Query() query: PaginationQueryDto) {
     return this.mapsService.findAllMarkers(query);
   }
@@ -76,16 +80,23 @@ export class MapsController {
   }
 
   @Get('marker/category/:categoryId')
+  @UseGuards(OptionalJwtAuthGuard)
   findMarkersByCategory(
     @Param('categoryId') categoryId: string,
     @Query() query: PaginationQueryDto,
+    @Req() req: any,
   ) {
-    return this.mapsService.findMarkersByCategory(categoryId, query);
+    return this.mapsService.findMarkersByCategory(
+      categoryId,
+      query,
+      Boolean(req.user),
+    );
   }
 
   @Get('marker/:id')
-  findMarkerById(@Param('id') id: string) {
-    return this.mapsService.findMarkerById(id);
+  @UseGuards(OptionalJwtAuthGuard)
+  findMarkerById(@Param('id') id: string, @Req() req: any) {
+    return this.mapsService.findMarkerById(id, Boolean(req.user));
   }
 
   @Patch('marker/:id')

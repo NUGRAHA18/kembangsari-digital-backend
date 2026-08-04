@@ -80,10 +80,15 @@ export class MapsService {
     return paginate(data, total, page, limit);
   }
 
-  async findMarkersByCategory(categoryId: string, query?: PaginationQueryDto) {
+  async findMarkersByCategory(
+    categoryId: string,
+    query?: PaginationQueryDto,
+    includeInactive = false,
+  ) {
     const { page, limit, skip, take } = resolvePagination(query);
     const where = {
       categoryId,
+      ...(includeInactive ? {} : { isActive: true }),
       ...buildSearchFilter(query?.search, ['name', 'description', 'address']),
     };
 
@@ -112,9 +117,13 @@ export class MapsService {
     });
   }
 
-  async findMarkerById(id: string) {
-    const marker = await this.prisma.mapMarker.findUnique({
-      where: { id },
+  /** Marker nonaktif hanya boleh dibaca pemanggil yang membawa token. */
+  async findMarkerById(id: string, includeInactive = false) {
+    const marker = await this.prisma.mapMarker.findFirst({
+      where: {
+        id,
+        ...(includeInactive ? {} : { isActive: true }),
+      },
       include: { category: true },
     });
     if (!marker) throw new NotFoundException('Marker tidak ditemukan');
@@ -122,7 +131,7 @@ export class MapsService {
   }
 
   async updateMarker(id: string, dto: UpdateMarkerDto) {
-    await this.findMarkerById(id);
+    await this.findMarkerById(id, true);
     return this.prisma.mapMarker.update({
       where: { id },
       data: dto,
@@ -131,7 +140,7 @@ export class MapsService {
   }
 
   async removeMarker(id: string) {
-    await this.findMarkerById(id);
+    await this.findMarkerById(id, true);
     return this.prisma.mapMarker.delete({ where: { id } });
   }
 }

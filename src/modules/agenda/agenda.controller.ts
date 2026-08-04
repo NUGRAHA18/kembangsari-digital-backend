@@ -38,9 +38,11 @@ export class AgendaController {
     return this.agendaService.findUpcoming(query);
   }
 
-  @Get(':id')
-  findById(@Param('id') id: string) {
-    return this.agendaService.findById(id);
+  // Menerima slug maupun cuid, jadi frontend bisa memakai
+  // /agenda/posyandu-balita-melati tanpa memutus /agenda/<id>.
+  @Get(':idOrSlug')
+  findByIdOrSlug(@Param('idOrSlug') idOrSlug: string) {
+    return this.agendaService.findByIdOrSlug(idOrSlug);
   }
 
   @Patch(':id')

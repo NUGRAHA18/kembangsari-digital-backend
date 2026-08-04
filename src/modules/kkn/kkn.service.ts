@@ -66,10 +66,12 @@ export class KknService {
   async findProgramsBySubProgram(
     subProgram: KKNSubProgram,
     query?: PaginationQueryDto,
+    includeInactive = false,
   ) {
     const { page, limit, skip, take } = resolvePagination(query);
     const where = {
       subProgram,
+      ...(includeInactive ? {} : { isActive: true }),
       ...buildSearchFilter(query?.search, ['title', 'description', 'content']),
     };
 
@@ -87,9 +89,16 @@ export class KknService {
     return paginate(data, total, page, limit);
   }
 
-  async findProgramBySlug(slug: string) {
-    const program = await this.prisma.kKNProgram.findUnique({
-      where: { slug },
+  /**
+   * Program nonaktif hanya boleh dibaca pemanggil yang membawa token,
+   * supaya keberadaannya tidak bocor lewat tebakan slug.
+   */
+  async findProgramBySlug(slug: string, includeInactive = false) {
+    const program = await this.prisma.kKNProgram.findFirst({
+      where: {
+        slug,
+        ...(includeInactive ? {} : { isActive: true }),
+      },
       include: { activities: { orderBy: { date: 'desc' } } },
     });
     if (!program) throw new NotFoundException('Program KKN tidak ditemukan');
