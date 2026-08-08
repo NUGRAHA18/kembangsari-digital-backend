@@ -6,6 +6,7 @@ import {
   paginate,
   resolvePagination,
 } from '../../common/utils/pagination.util';
+import { AdminAnnouncementQueryDto } from './dto/announcement-query.dto';
 import { CreateAnnouncementDto } from './dto/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dto/update-announcement.dto';
 
@@ -17,9 +18,10 @@ export class AnnouncementService {
     return this.prisma.announcement.create({ data: dto });
   }
 
-  async findAll(query?: PaginationQueryDto) {
+  async findAll(query?: AdminAnnouncementQueryDto) {
     const { page, limit, skip, take } = resolvePagination(query);
     const where = {
+      ...(query?.isActive !== undefined ? { isActive: query.isActive } : {}),
       ...buildSearchFilter(query?.search, ['title', 'content']),
     };
 

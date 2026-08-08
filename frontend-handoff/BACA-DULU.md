@@ -27,6 +27,13 @@ ditaruh di `CLAUDE.md`, dan detail panjang dipisah ke `FRONTEND_GUIDE.md`.
 
 ## Kalau skema backend berubah
 
-`types/api.ts` dan `openapi.json` dihasilkan dari kondisi backend per
-1 Agustus 2026. Kalau nanti ada perubahan skema, keduanya perlu diperbarui —
-`openapi.json` bisa diambil ulang dari `http://localhost:3000/docs-json`.
+`types/api.ts` dan `openapi.json` mencerminkan kondisi backend per
+8 Agustus 2026 (persiapan deployment — penambahan role guard ADMIN/EDITOR).
+
+`openapi.json` dihasilkan dari kode backend dengan `npm run openapi` di repo
+backend — tanpa perlu database, Supabase, atau server yang menyala. Jalankan
+itu setiap kali skema berubah, lalu salin berkasnya ke sini. Alternatifnya,
+saat backend hidup, ambil dari `http://localhost:3000/docs-json`.
+
+`types/api.ts` masih disusun manual, jadi ia yang paling mungkin tertinggal.
+Kalau keduanya berbeda, percayai `openapi.json`.

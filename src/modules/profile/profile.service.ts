@@ -1,11 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { UploadService } from '../upload/upload.service';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class ProfileService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private upload: UploadService,
+  ) {}
 
   async create(dto: CreateProfileDto) {
     return this.prisma.profile.create({ data: dto });
@@ -27,13 +31,42 @@ export class ProfileService {
     return profile;
   }
 
-  async update(id: string, dto: UpdateProfileDto) {
-    await this.findById(id);
-    return this.prisma.profile.update({ where: { id }, data: dto });
+  /**
+   * Profil dibaca dengan slug tetapi dulu hanya bisa ditulis dengan id —
+   * satu-satunya modul dengan dua jenis penanda. Sekarang keduanya
+   * diterima pada URL yang sama, seperti pada Agenda.
+   */
+  async findByIdOrSlug(idOrSlug: string) {
+    const profile = await this.prisma.profile.findFirst({
+      where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
+    });
+    if (!profile) throw new NotFoundException('Profil tidak ditemukan');
+    return profile;
   }
 
-  async remove(id: string) {
-    await this.findById(id);
-    return this.prisma.profile.delete({ where: { id } });
+  async update(idOrSlug: string, dto: UpdateProfileDto) {
+    const existing = await this.findByIdOrSlug(idOrSlug);
+
+    const updated = await this.prisma.profile.update({
+      where: { id: existing.id },
+      data: dto,
+    });
+
+    if ('thumbnail' in dto && existing.thumbnail !== updated.thumbnail) {
+      await this.upload.removeMany([existing.thumbnail]);
+    }
+
+    return updated;
+  }
+
+  async remove(idOrSlug: string) {
+    const existing = await this.findByIdOrSlug(idOrSlug);
+    const deleted = await this.prisma.profile.delete({
+      where: { id: existing.id },
+    });
+
+    await this.upload.removeMany([existing.thumbnail]);
+
+    return deleted;
   }
 }

@@ -5,7 +5,8 @@ import {
   paginate,
   resolvePagination,
 } from '../../common/utils/pagination.util';
-import { NewsQueryDto } from './dto/news-query.dto';
+import { UploadService } from '../upload/upload.service';
+import { AdminNewsQueryDto, NewsQueryDto } from './dto/news-query.dto';
 import { CreateNewsDto } from './dto/create-news.dto';
 import { UpdateNewsDto } from './dto/update-news.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -13,7 +14,10 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Injectable()
 export class NewsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private upload: UploadService,
+  ) {}
 
   // ==================== NEWS ====================
 
@@ -28,12 +32,18 @@ export class NewsService {
   }
 
   private async listNews(
-    query: NewsQueryDto | undefined,
+    query: AdminNewsQueryDto | undefined,
     publishedOnly: boolean,
   ) {
     const { page, limit, skip, take } = resolvePagination(query);
     const where = {
-      ...(publishedOnly ? { published: true } : {}),
+      // Endpoint publik memaksa published: true. Saringan ?published= hanya
+      // berlaku di daftar bertoken, dan DTO-nya memang cuma dipasang di sana.
+      ...(publishedOnly
+        ? { published: true }
+        : query?.published !== undefined
+          ? { published: query.published }
+          : {}),
       ...(query?.categoryId ? { categoryId: query.categoryId } : {}),
       ...buildSearchFilter(query?.search, ['title', 'content']),
     };
@@ -56,7 +66,7 @@ export class NewsService {
   }
 
   /** Admin: seluruh berita, termasuk yang masih berstatus draf. */
-  async findAllNews(query?: NewsQueryDto) {
+  async findAllNews(query?: AdminNewsQueryDto) {
     return this.listNews(query, false);
   }
 
@@ -98,17 +108,30 @@ export class NewsService {
   }
 
   async updateNews(id: string, dto: UpdateNewsDto) {
-    await this.findNewsById(id);
-    return this.prisma.news.update({
+    const existing = await this.findNewsById(id);
+
+    const updated = await this.prisma.news.update({
       where: { id },
       data: dto,
       include: { category: true },
     });
+
+    // Sampul yang tergeser tidak lagi dirujuk siapa pun. Dibersihkan setelah
+    // baris tersimpan, supaya berkas lama tetap utuh bila update gagal.
+    if ('thumbnail' in dto && existing.thumbnail !== updated.thumbnail) {
+      await this.upload.removeMany([existing.thumbnail]);
+    }
+
+    return updated;
   }
 
   async removeNews(id: string) {
-    await this.findNewsById(id);
-    return this.prisma.news.delete({ where: { id } });
+    const news = await this.findNewsById(id);
+    const deleted = await this.prisma.news.delete({ where: { id } });
+
+    await this.upload.removeMany([news.thumbnail]);
+
+    return deleted;
   }
 
   // ==================== CATEGORY ====================

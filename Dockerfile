@@ -28,12 +28,19 @@ ENV NODE_ENV=production
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies (termasuk prisma CLI & tsx untuk migrate/seed saat runtime)
-RUN npm ci --ignore-scripts
+# NODE_ENV=production membuat npm ci membuang devDependencies. Karena itu
+# `prisma` (untuk migrate deploy) dan `tsx` (untuk menjalankan seed.ts)
+# dipindah ke dependencies — keduanya dibutuhkan saat container start,
+# bukan hanya saat build. --ignore-scripts melewati postinstall; client
+# Prisma hasil generate disalin dari builder di bawah.
+RUN npm ci --omit=dev --ignore-scripts
 
-# Copy Prisma schema + generated client, lalu build hasil compile
+# Copy Prisma schema + generated client, lalu build hasil compile.
+# prisma/ ikut disalin karena berisi migrations/ dan seed.ts yang dipakai
+# entrypoint.
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
 COPY --from=builder /app/dist ./dist
 
 # Entrypoint menjalankan migrasi lalu start aplikasi

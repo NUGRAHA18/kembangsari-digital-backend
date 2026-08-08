@@ -16,12 +16,19 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiConsumes,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DeleteFileDto } from './dto/delete-file.dto';
+import {
+  DeletedFileEntity,
+  UploadedFileEntity,
+} from './entities/upload.entity';
 import {
   ALLOWED_FOLDERS,
   ALLOWED_MIME_TYPES,
@@ -59,6 +66,12 @@ export class UploadController {
 
   @Post()
   @UseInterceptors(FileInterceptor('file', multerOptions))
+  @ApiOperation({
+    summary: 'Unggah satu berkas gambar',
+    description:
+      'Simpan `url` dari respons ke kolom thumbnail/image/url milik record. Backend yang akan membuang berkasnya kembali saat record dihapus atau gambarnya diganti.',
+  })
+  @ApiCreatedResponse({ type: UploadedFileEntity })
   @ApiConsumes('multipart/form-data')
   @ApiQuery({
     name: 'folder',
@@ -90,6 +103,8 @@ export class UploadController {
   @UseInterceptors(
     FilesInterceptor('files', MAX_FILES_PER_REQUEST, multerOptions),
   )
+  @ApiOperation({ summary: 'Unggah beberapa berkas gambar sekaligus' })
+  @ApiCreatedResponse({ type: [UploadedFileEntity] })
   @ApiConsumes('multipart/form-data')
   @ApiQuery({
     name: 'folder',
@@ -118,6 +133,12 @@ export class UploadController {
   }
 
   @Delete()
+  @ApiOperation({
+    summary: 'Hapus satu berkas dari bucket',
+    description:
+      'Untuk berkas yang terlanjur terunggah tetapi batal dipakai. Berkas milik record yang dihapus tidak perlu dibersihkan lewat sini — backend sudah melakukannya sendiri.',
+  })
+  @ApiOkResponse({ type: DeletedFileEntity })
   remove(@Body() dto: DeleteFileDto) {
     return this.uploadService.remove(dto.path);
   }

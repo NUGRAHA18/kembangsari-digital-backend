@@ -204,4 +204,54 @@ export class UploadService {
 
     return { path: objectPath, deleted: true };
   }
+
+  /**
+   * Versi `remove` untuk pembersihan setelah record dihapus.
+   *
+   * Bedanya dua hal, dan keduanya disengaja:
+   *
+   * 1. Nilai yang bukan milik bucket ini dilewati diam-diam. Kolom `url`
+   *    galeri boleh berisi tautan YouTube, dan itu bukan kesalahan.
+   * 2. Kegagalan tidak pernah dilempar. Record-nya sudah hilang dari
+   *    database saat ini dipanggil; menggagalkan permintaan hanya akan
+   *    membuat pengelola menekan hapus lagi untuk data yang sudah tiada.
+   *    Berkas yang tertinggal dicatat di log supaya bisa disapu belakangan.
+   */
+  async removeMany(pathsOrUrls: (string | null | undefined)[]): Promise<void> {
+    const objectPaths = pathsOrUrls
+      .map((value) => this.tryToObjectPath(value))
+      .filter((value): value is string => Boolean(value));
+
+    if (!objectPaths.length) return;
+
+    try {
+      const client = this.getClient();
+      const bucket = this.getBucket();
+
+      const { error } = await client.storage.from(bucket).remove(objectPaths);
+
+      if (error) {
+        this.logger.warn(
+          `Berkas yatim tertinggal di bucket ${bucket}: ${objectPaths.join(', ')} (${error.message})`,
+        );
+      }
+    } catch (error) {
+      // Termasuk kasus Supabase belum dikonfigurasi sama sekali.
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Berkas yatim tertinggal, penghapusan dilewati: ${objectPaths.join(', ')} (${message})`,
+      );
+    }
+  }
+
+  /** Seperti `toObjectPath`, tetapi menjawab null alih-alih melempar. */
+  private tryToObjectPath(pathOrUrl: string | null | undefined): string | null {
+    if (!pathOrUrl?.trim()) return null;
+
+    try {
+      return this.toObjectPath(pathOrUrl);
+    } catch {
+      return null;
+    }
+  }
 }
