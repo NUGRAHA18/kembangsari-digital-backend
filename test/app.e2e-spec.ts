@@ -4,10 +4,13 @@ import {
   VersioningType,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { Role } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { App } from 'supertest/types';
 
 import { AppModule } from './../src/app.module';
+import { PrismaService } from './../src/prisma/prisma.service';
 
 /**
  * Uji e2e membutuhkan DATABASE_URL yang hidup karena AppModule menyambung
@@ -20,6 +23,16 @@ import { AppModule } from './../src/app.module';
  */
 describe('API (e2e)', () => {
   let app: INestApplication<App>;
+  let prisma: PrismaService;
+
+  // User EDITOR khusus uji. Seed hanya membuat ADMIN, sedangkan pembedaan
+  // peran justru baru terbukti kalau ada EDITOR sungguhan yang menembak
+  // endpoint lewat HTTP. Dibuat di sini dan dihapus lagi setelah selesai.
+  const EDITOR = {
+    email: 'e2e-editor@kembangsari.test',
+    password: 'RahasiaE2E123',
+    name: 'Editor Uji E2E',
+  };
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -42,9 +55,24 @@ describe('API (e2e)', () => {
     );
 
     await app.init();
+
+    prisma = app.get(PrismaService);
+
+    const password = await bcrypt.hash(EDITOR.password, 10);
+    await prisma.user.upsert({
+      where: { email: EDITOR.email },
+      update: { password, role: Role.EDITOR, name: EDITOR.name },
+      create: {
+        email: EDITOR.email,
+        password,
+        name: EDITOR.name,
+        role: Role.EDITOR,
+      },
+    });
   });
 
   afterAll(async () => {
+    await prisma.user.deleteMany({ where: { email: EDITOR.email } });
     await app.close();
   });
 
@@ -128,6 +156,50 @@ describe('API (e2e)', () => {
         .delete('/api/v1/news/id-yang-tidak-ada')
         .set('Authorization', `Bearer ${token}`)
         .expect(404);
+    });
+
+    describe('sebagai EDITOR', () => {
+      let editorToken: string;
+
+      beforeAll(async () => {
+        const login = await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({ email: EDITOR.email, password: EDITOR.password });
+
+        editorToken = login.body.accessToken;
+      });
+
+      it('bisa login dan perannya EDITOR', async () => {
+        const login = await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({ email: EDITOR.email, password: EDITOR.password });
+
+        expect(login.body.user.role).toBe('EDITOR');
+      });
+
+      it('ditolak 403 saat menghapus berita', () => {
+        return request(app.getHttpServer())
+          .delete('/api/v1/news/id-yang-tidak-ada')
+          .set('Authorization', `Bearer ${editorToken}`)
+          .expect(403);
+      });
+
+      it('ditolak 403 saat mengubah pengaturan', () => {
+        return request(app.getHttpServer())
+          .patch('/api/v1/settings/site_name')
+          .set('Authorization', `Bearer ${editorToken}`)
+          .send({ value: 'Diubah editor' })
+          .expect(403);
+      });
+
+      // Sisi yang mudah terlupa: guard tidak boleh ikut memblokir hal yang
+      // memang menjadi hak EDITOR. Membaca daftar bertoken harus tetap bisa.
+      it('tetap boleh membaca daftar berita bertoken', () => {
+        return request(app.getHttpServer())
+          .get('/api/v1/news')
+          .set('Authorization', `Bearer ${editorToken}`)
+          .expect(200);
+      });
     });
   });
 });

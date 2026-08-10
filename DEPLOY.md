@@ -1,123 +1,161 @@
-# Panduan Deploy ke Render.com (Gratis)
+# Panduan Deploy ke Render.com
+
+Backend ini dideploy sebagai **Docker web service** di Render, dengan
+**database dan storage tetap di Supabase**. Render hanya menjalankan
+aplikasinya; tidak ada database yang dibuat di Render.
+
+Alasannya: data sudah ada di Supabase, Storage juga di project yang sama,
+jadi hanya satu layanan data yang perlu diurus — dan Postgres gratis di
+Render punya masa berlaku terbatas lalu dihapus.
 
 ## Prasyarat
-1. Akun GitHub (untuk menyimpan kode)
-2. Akun Render.com (daftar gratis di https://render.com)
-3. Project Supabase yang sudah punya bucket publik `kembangsari-media`
-   (dipakai untuk upload gambar)
 
-## Langkah Deployment
+1. Akun GitHub, repo ini sudah ter-push
+2. Akun Render.com
+3. Project Supabase yang sudah berisi:
+   - database Postgres dengan migrasi terpasang
+   - bucket publik `kembangsari-media`
+4. Connection string Supabase, dua-duanya:
+   - **pooler** (port `6543`, akhiri `?pgbouncer=true`) → untuk `DATABASE_URL`
+   - **direct** (port `5432`) → untuk `DIRECT_URL`
 
-### 1. Push ke GitHub
+   Ambil di Supabase Dashboard → **Connect** → **ORMs / Prisma**.
+
+## 1. Push ke GitHub
+
 ```bash
-git init
-git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin https://github.com/USERNAME/kembangsari-backend.git
-git push -u origin main
+git push origin main
 ```
 
-### 2. Deploy ke Render (Auto via Blueprint)
+Render membaca kode dari GitHub, bukan dari mesin lokal. Perubahan yang
+belum di-push tidak akan ikut terdeploy.
 
-#### Opsi A: Deploy dengan render.yaml (Rekomendasi)
-1. Login ke [Render Dashboard](https://dashboard.render.com)
-2. Klik **"New +"** → **"Blueprint"**
-3. Connect GitHub repository
-4. Render akan otomatis membaca `render.yaml` dan membuat:
-   - Web Service (backend)
-   - PostgreSQL Database
-5. Render akan meminta nilai untuk variabel bertanda `sync: false`.
-   Isi sesuai [tabel di bawah](#3-environment-variables).
-6. Klik **"Apply"**
+## 2. Buat Web Service
 
-#### Opsi B: Deploy Manual
+### Opsi A: Blueprint (rekomendasi)
+
 1. Login ke [Render Dashboard](https://dashboard.render.com)
-2. Klik **"New +"** → **"Web Service"**
-3. Connect GitHub repository
-4. Isi konfigurasi:
+2. **"New +"** → **"Blueprint"**
+3. Connect repository ini
+4. Render membaca `render.yaml` dan menyiapkan satu Web Service
+5. Render meminta nilai untuk setiap variabel bertanda `sync: false` —
+   isi sesuai [tabel di bawah](#3-environment-variables)
+6. **"Apply"**
+
+### Opsi B: Manual
+
+1. **"New +"** → **"Web Service"**
+2. Connect repository ini
+3. Isi konfigurasi:
    - **Name**: `kembangsari-backend`
-   - **Environment**: `Docker`
+   - **Language / Runtime**: `Docker`
+   - **Region**: `Singapore`
    - **Plan**: `Free`
    - **Health Check Path**: `/api/v1/health`
-5. Klik **"Advanced"** → **"Add Environment Variable"**
-6. Tambahkan seluruh variabel di tabel berikut
-7. Klik **"Create Web Service"**
+4. **"Advanced"** → tambahkan seluruh variabel di tabel berikut
+5. **"Create Web Service"**
 
-### 3. Environment Variables
+## 3. Environment Variables
 
-| Variabel | Wajib | Keterangan |
+| Variabel | Wajib | Nilai |
 |---|---|---|
-| `DATABASE_URL` | ya | Connection string PostgreSQL yang dipakai aplikasi |
-| `DIRECT_URL` | ya | Koneksi langsung untuk migrasi (bukan lewat pooler) |
+| `DATABASE_URL` | ya | Connection string **pooler** Supabase, port `6543`, diakhiri `?pgbouncer=true` |
+| `DIRECT_URL` | ya | Connection string **direct** Supabase, port `5432`. Dipakai `prisma migrate deploy` |
 | `JWT_SECRET` | ya | String acak panjang. Blueprint membuatkannya otomatis |
 | `JWT_EXPIRES_IN` | — | Bawaan `1d` |
-| `CORS_ORIGINS` | ya | Domain frontend, pisahkan dengan koma. **Tanpa ini aplikasi jatuh ke `http://localhost:3001` dan frontend production akan diblokir CORS** |
+| `CORS_ORIGINS` | ya | Domain frontend, pisahkan koma. **Tanpa ini aplikasi jatuh ke `http://localhost:3001` dan frontend production diblokir CORS** |
 | `SUPABASE_URL` | ya | `https://<project-ref>.supabase.co` |
-| `SUPABASE_SERVICE_ROLE_KEY` | ya | Rahasia. Tanpa ini seluruh endpoint `/upload` menolak permintaan |
+| `SUPABASE_SERVICE_ROLE_KEY` | ya | Rahasia — melewati semua Row Level Security. Tanpa ini seluruh `/upload` menolak permintaan |
 | `SUPABASE_STORAGE_BUCKET` | — | Bawaan `kembangsari-media` |
-| `RUN_SEED` | — | Set `true` **hanya pada deploy pertama**, lihat langkah 4 |
+| `RUN_SEED` | — | Biarkan `false`. Lihat catatan di bawah |
 | `NODE_ENV` | — | `production` |
 | `PORT` | — | Bawaan `3000` |
 
-### 4. Migration & Seed
+Kalau domain frontend belum ada saat deploy pertama, isi `CORS_ORIGINS`
+sementara dengan `http://localhost:3001`, lalu perbarui begitu domainnya
+final. Mengubahnya memicu redeploy otomatis.
 
-Migrasi berjalan otomatis. `docker-entrypoint.sh` menjalankan
-`prisma migrate deploy` setiap kali container start, sebelum aplikasi menyala.
+## 4. Migration & Seed
 
-Seed **tidak** berjalan otomatis. Tanpa seed, tabel `User` kosong dan tidak
-ada yang bisa login. Render free tier tidak menyediakan Shell, jadi seed
-dikendalikan lewat environment variable:
+**Migrasi berjalan otomatis.** `docker-entrypoint.sh` menjalankan
+`prisma migrate deploy` setiap container start, sebelum aplikasi menyala.
+Karena database Supabase sudah punya migrasi terpasang, langkah ini tidak
+mengubah apa pun — ia hanya memastikan skema selaras.
 
-1. Set `RUN_SEED=true` di Dashboard Render
-2. Deploy / restart service
-3. Periksa log — akan muncul `🌱 RUN_SEED=true — menjalankan seed data...`
-4. Setelah berhasil, **kembalikan `RUN_SEED=false`** agar boot berikutnya
-   tidak menjalankan seed lagi
+**Seed tidak perlu dijalankan.** Database Supabase sudah berisi data hasil
+seed, termasuk user admin. Biarkan `RUN_SEED=false`.
 
-Seed bersifat idempoten (semuanya `upsert`), jadi tidak akan menghasilkan
-data ganda kalau terlanjur berjalan dua kali.
+`RUN_SEED=true` hanya dibutuhkan bila suatu saat menunjuk database baru yang
+kosong. Caranya: set `true`, deploy, tunggu log `🌱 RUN_SEED=true`, lalu
+kembalikan ke `false`. Seed idempoten, tapi menjalankannya tiap boot
+memperlambat start.
 
-Alternatif dari mesin lokal, dengan `DATABASE_URL` diarahkan ke database
-production:
+## 5. Verifikasi setelah deploy
+
+Ganti `<url>` dengan URL service dari Render.
+
 ```bash
-npx prisma migrate deploy
-npm run seed
+curl <url>/api/v1/health
+# {"success":true,"message":"Kembangsari Digital Backend is running",...}
+
+curl <url>/api/v1/news/published
+# {"data":[...],"meta":{"total":...}}
 ```
 
-### 5. Akses API
-- **Base URL**: `https://kembangsari-backend.onrender.com`
-- **Swagger Docs**: `https://kembangsari-backend.onrender.com/docs`
-- **Health Check**: `https://kembangsari-backend.onrender.com/api/v1/health`
+- **Swagger Docs**: `<url>/docs`
+- **Health Check**: `<url>/api/v1/health`
 
-Seluruh endpoint memakai prefix `/api` dan versioning URI, sehingga bentuk
-lengkapnya adalah `/api/v1/<resource>`. Swagger UI di `/docs` adalah
-pengecualian — ia tidak memakai prefix.
+Seluruh endpoint memakai prefix `/api` dan versioning URI, jadi bentuk
+lengkapnya `/api/v1/<resource>`. Swagger UI di `/docs` adalah pengecualian —
+ia tidak memakai prefix.
 
-### 6. Login Admin
-- **Email**: `admin@kembangsari.id`
-- **Password**: `admin123`
+Uji CORS dari domain frontend, bukan dari terminal: `curl` tidak mengirim
+header `Origin`, sehingga salah konfigurasi CORS tidak akan terlihat.
 
-Ganti password ini segera setelah deploy pertama.
+## 6. Amankan akun admin
+
+Seed membuat `admin@kembangsari.id` / `admin123`. **Ganti segera setelah
+deploy pertama.**
+
+Backend sengaja tidak punya endpoint registrasi atau ganti password, jadi
+pengelolaan user dilakukan lewat script, dijalankan dari mesin lokal dengan
+`DATABASE_URL` yang mengarah ke database production:
+
+```bash
+# Ganti password admin
+npm run user:set -- --email=admin@kembangsari.id --password=PasswordBaruYangPanjang
+
+# Buat user EDITOR
+npm run user:set -- --email=editor@kembangsari.id \
+                    --password=RahasiaEditor123 \
+                    --name="Editor Padukuhan" \
+                    --role=EDITOR
+```
+
+Email yang sudah ada diperbarui, yang belum ada dibuat. Field yang tidak
+dikirim tidak ikut berubah, sehingga mengganti password tidak menimpa nama
+atau peran.
 
 ## Hak Akses
 
-Ada dua peran, dibedakan oleh kolom `role` di tabel `User`:
+Dua peran, dibedakan oleh kolom `role` di tabel `User`:
 
 | Aksi | ADMIN | EDITOR |
 |---|:---:|:---:|
 | Membaca endpoint publik | ✅ | ✅ |
+| Membaca daftar bertoken (termasuk draf) | ✅ | ✅ |
 | Membuat & mengubah konten | ✅ | ✅ |
 | Upload & hapus berkas (`/upload`) | ✅ | ✅ |
 | **Menghapus record** (`DELETE`) | ✅ | ❌ |
 | **Mengubah pengaturan situs** (`PATCH /settings/:key`) | ✅ | ❌ |
 
-EDITOR yang mencoba aksi khusus ADMIN mendapat `403` dengan pesan yang
-menyebutkan peran yang dibutuhkan.
+EDITOR yang mencoba aksi khusus ADMIN mendapat `403` — bukan `401` — dengan
+pesan yang menyebutkan peran yang dibutuhkan.
 
 ## Pemeliharaan
 
 ### Menyapu berkas yatim
+
 Berkas yang tertinggal di bucket karena kegagalan penghapusan (tercatat
 sebagai `warn` di log) bisa disapu berkala:
 
@@ -131,29 +169,37 @@ Bawaannya hanya melaporkan. Berkas yang lebih muda dari 24 jam dilewati,
 karena bisa jadi sedang menunggu formulir yang belum disimpan.
 
 ## Catatan Penting
-- **Free tier Render** akan "sleep" setelah 15 menit tidak ada request
-- Untuk menjaga tetap aktif, bisa setup cron job ping setiap 10 menit
-  (gunakan [cron-job.org](https://cron-job.org) gratis) ke
-  `/api/v1/health`
-- Connection pooler Supabase kadang menolak koneksi pertama setelah idle.
-  `PrismaService` sudah mencoba ulang sampai 5 kali sebelum menyerah, jadi
-  container tidak mati hanya karena kebetulan menjadi pembuka koneksi
-- Database free tier maksimal 1GB storage
-- Untuk production, upgrade ke paid plan ($7/bulan)
+
+- **Free tier Render "sleep"** setelah 15 menit tanpa request. Permintaan
+  pertama setelah tidur butuh puluhan detik. Untuk menjaga tetap hidup,
+  setup cron ping tiap 10 menit ke `/api/v1/health`
+  (misalnya [cron-job.org](https://cron-job.org), gratis)
+- **Connection pooler Supabase kadang menolak koneksi pertama** setelah
+  idle. Terukur di repo ini: 1 dari 6 percobaan gagal lalu percobaan
+  berikutnya langsung berhasil. `PrismaService` mencoba ulang sampai 5 kali,
+  jadi container tidak mati hanya karena kebetulan menjadi pembuka koneksi
+- **Build pertama lama** (5–10 menit) karena Docker build dari nol. Deploy
+  berikutnya lebih cepat berkat layer cache
+- Kalau build gagal, baca **Logs** → tab **Build**; kalau container mati
+  setelah build sukses, baca tab **Deploy** — biasanya environment variable
+  yang belum diisi
 
 ## Struktur File Deployment
+
 ```
 kembangsari-backend/
-├── Dockerfile              # Docker build configuration
+├── Dockerfile              # Build dua tahap: builder + production
+├── .dockerignore           # Cegah node_modules lokal & .env masuk image
 ├── docker-entrypoint.sh    # Migrasi (+ seed opsional) lalu start
-├── render.yaml             # Render Blueprint (auto-deploy)
+├── render.yaml             # Render Blueprint
 ├── .env.example            # Contoh environment variables
-├── DEPLOY.md               # Panduan deploy (file ini)
+├── DEPLOY.md               # Panduan deploy (berkas ini)
 ├── prisma/
-│   ├── schema.prisma       # Database schema
-│   ├── migrations/         # Riwayat migrasi
-│   └── seed.ts             # Seed data
+│   ├── schema.prisma
+│   ├── migrations/
+│   └── seed.ts
 └── src/
     └── scripts/
+        ├── set-user.ts             # Kelola user & password
         └── sweep-orphan-files.ts   # Pemeliharaan berkas storage
 ```
