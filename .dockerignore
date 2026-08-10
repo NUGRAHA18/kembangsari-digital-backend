@@ -1,0 +1,25 @@
+# Dockerfile menjalankan `npm ci` lebih dulu, baru `COPY . .`. Tanpa berkas
+# ini, node_modules dari mesin lokal akan menimpa hasil npm ci di dalam
+# image — termasuk binary Prisma yang dikompilasi untuk Windows, yang tidak
+# bisa dijalankan di container Linux.
+node_modules
+npm-debug.log
+
+# Hasil build dibuat ulang di dalam image.
+dist
+coverage
+
+# Rahasia. Environment variable production diisi lewat Dashboard Render,
+# tidak pernah ikut ke dalam image.
+.env
+.env.*
+!.env.example
+
+# Tidak dibutuhkan saat runtime.
+.git
+.gitignore
+.vscode
+.idea
+test
+*.md
+!README.md

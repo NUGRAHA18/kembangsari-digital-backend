@@ -1,12 +1,18 @@
 # Render Blueprint - Infrastructure as Code
 # https://render.com/docs/blueprint-spec
+#
+# Blueprint ini TIDAK membuat database. Backend memakai Postgres Supabase
+# yang sudah berisi data, dan Supabase yang sama juga dipakai untuk Storage
+# — jadi hanya satu layanan yang perlu diurus. DATABASE_URL dan DIRECT_URL
+# diisi manual di Dashboard Render (lihat DEPLOY.md).
 
 services:
   # Backend API Service
   - type: web
     name: kembangsari-backend
-    env: docker
+    runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
@@ -15,43 +21,44 @@ services:
         value: production
       - key: PORT
         value: 3000
+
+      # ---- Database (Supabase) ----
+      # sync: false berarti nilainya diisi manual di Dashboard Render dan
+      # tidak ikut tersimpan di repo.
+      #
+      # DATABASE_URL  : connection pooler, port 6543, akhiri ?pgbouncer=true
+      # DIRECT_URL    : koneksi langsung, port 5432, dipakai prisma migrate
+      #
+      # Keduanya harus diisi. Migrasi lewat pooler bisa gagal, dan aplikasi
+      # lewat koneksi langsung boros koneksi.
       - key: DATABASE_URL
-        fromDatabase:
-          name: kembangsari-db
-          property: connectionString
+        sync: false
       - key: DIRECT_URL
-        fromDatabase:
-          name: kembangsari-db
-          property: connectionString
+        sync: false
+
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 1d
+
       # Domain frontend yang boleh memanggil API. Pisahkan dengan koma bila
       # lebih dari satu. Tanpa ini, main.ts jatuh ke http://localhost:3001
       # dan frontend production akan diblokir CORS.
       - key: CORS_ORIGINS
         sync: false
+
       # ---- Supabase Storage ----
-      # sync: false berarti nilainya diisi manual di Dashboard Render dan
-      # tidak ikut tersimpan di repo. Tanpa tiga variabel ini seluruh
-      # endpoint /upload menolak permintaan.
+      # Tanpa dua variabel pertama, seluruh endpoint /upload menolak
+      # permintaan.
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         value: kembangsari-media
-      # Set true satu kali saat deploy pertama supaya entrypoint menjalankan
-      # seed (termasuk pembuatan user admin). Seed idempoten, tapi biarkan
-      # false setelahnya agar boot tidak melambat.
+
+      # Database Supabase sudah berisi data hasil seed, jadi biarkan false.
+      # Set true hanya bila suatu saat menunjuk database baru yang kosong.
+      # Seed idempoten, tapi menjalankannya tiap boot memperlambat start.
       - key: RUN_SEED
         value: "false"
-
-databases:
-  - name: kembangsari-db
-    plan: free
-    databaseName: kembangsari
-    region: singapore
-    postgresMajorVersion: 16
-
