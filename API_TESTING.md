@@ -67,6 +67,44 @@ Jika mengakses endpoint 🔒 tanpa token → **401 Unauthorized**.
 
 ---
 
+## 3b. Pagination & Pencarian
+
+Seluruh endpoint list utama mengembalikan objek `{ data, meta }`, **bukan array polos**.
+
+**Query yang tersedia:**
+
+| Parameter | Tipe | Default | Keterangan |
+|-----------|------|---------|------------|
+| `page` | angka | `1` | Halaman yang diminta, minimal 1 |
+| `limit` | angka | `10` | Data per halaman, maksimal 100 |
+| `search` | teks | – | Pencarian bebas, tidak membedakan huruf besar/kecil |
+
+**Contoh:** `GET /api/v1/news?page=2&limit=5&search=sampah`
+
+```json
+{
+  "data": [ { "id": "...", "title": "...", "...": "..." } ],
+  "meta": {
+    "total": 12,
+    "page": 2,
+    "limit": 5,
+    "lastPage": 3,
+    "hasNextPage": true,
+    "hasPrevPage": false
+  }
+}
+```
+
+Field yang dicari `search` berbeda per modul — misalnya News mencari di `title` & `content`, UMKM di `name`, `description`, & `address`.
+
+**Pengecualian yang sengaja dibuat:**
+
+- `GET /maps/marker/active` **tidak** dipaginasi dan tetap mengembalikan array polos, karena peta harus menggambar seluruh pin sekaligus.
+- Daftar referensi berukuran kecil (kategori berita, kategori peta, settings, daftar gambar milik satu UMKM/Potensi) juga tetap array polos.
+- Monography menerima `page` & `limit`, tetapi `search` diabaikan karena tidak punya kolom teks.
+
+---
+
 ## 4. Urutan Testing yang Disarankan
 
 Beberapa data saling bergantung (foreign key). Uji dengan urutan ini:
@@ -462,18 +500,68 @@ Key yang tersedia dari seed: `site_name`, `site_description`, `site_logo`, `site
 
 ---
 
+### 5.14 📤 Upload Gambar
+
+Semua endpoint upload **wajib token admin**. Berkas disimpan di Supabase Storage.
+
+| Method | Endpoint | Akses |
+|--------|----------|-------|
+| POST | `/upload?folder=berita` | 🔒 |
+| POST | `/upload/multiple?folder=galeri` | 🔒 |
+| DELETE | `/upload` | 🔒 |
+
+**Prasyarat:** isi `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, dan `SUPABASE_STORAGE_BUCKET` di `.env`, lalu buat bucket dengan opsi **Public bucket** aktif di Supabase Dashboard → Storage. Selama belum diisi, endpoint membalas **503** dengan pesan yang menjelaskan langkahnya.
+
+**Batasan:**
+
+- Format: `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/avif`
+- Ukuran maksimal **5 MB** per berkas → jika lewat, **413 Payload Too Large**
+- Maksimal **10 berkas** per permintaan pada `/upload/multiple`
+- `folder` harus salah satu dari: `berita`, `galeri`, `umkm`, `potensi`, `kkn`, `peta`, `profil`, `pengaturan`, `umum` (default `umum`)
+
+**POST** `{{base_url}}/upload?folder=berita` — di Postman pilih tab **Body → form-data**, key `file` bertipe **File**.
+
+Respons 201:
+```json
+{
+  "path": "berita/6f1c2f4e-1f0a-4c33-9c2f-2f1c2f4e1f0a.webp",
+  "url": "https://<project-ref>.supabase.co/storage/v1/object/public/kembangsari-media/berita/6f1c2f4e-....webp",
+  "size": 184320,
+  "mimeType": "image/webp",
+  "originalName": "foto-kegiatan.webp"
+}
+```
+
+Nilai `url` itulah yang disimpan ke field gambar milik modul lain — misalnya `thumbnail` pada News, atau `url` pada GalleryItem.
+
+**POST** `{{base_url}}/upload/multiple?folder=galeri` — key `files` bertipe **File**, boleh dipilih beberapa sekaligus. Membalas array berisi objek yang sama seperti di atas.
+
+**DELETE** `{{base_url}}/upload` — menerima path objek maupun URL publik lengkap:
+```json
+{ "path": "berita/6f1c2f4e-1f0a-4c33-9c2f-2f1c2f4e1f0a.webp" }
+```
+
+---
+
 ## 6. Skenario Uji Cepat (Smoke Test)
 
 | Langkah | Request | Ekspektasi |
 |---------|---------|------------|
 | 1 | `POST /auth/login` dengan kredensial admin | 200 + `accessToken` |
-| 2 | `GET /news` tanpa token | 200 + array berita |
+| 2 | `GET /news` tanpa token | 200 + `{ data, meta }` |
 | 3 | `POST /news` **tanpa** token | 401 Unauthorized |
 | 4 | `POST /news` dengan token + `categoryId` valid | 201 data berita baru |
 | 5 | `POST /news` dengan `categoryId` ngawur | 400 Bad Request (FK invalid) |
 | 6 | `POST /news/category` dengan slug duplikat | 409 Conflict |
 | 7 | `GET /news/xxx-tidak-ada` | 404 Not Found |
 | 8 | `DELETE /gallery/album/:id` (album berisi item) | 200, item ikut terhapus |
+| 9 | `GET /news?page=2&limit=5` | 200, `meta.page` = 2, `data` berisi 5 item |
+| 10 | `GET /news?limit=999` | 400, pesan `limit maksimal 100` |
+| 11 | `GET /news?search=sampah` | 200, hanya berita yang cocok |
+| 12 | `GET /maps/marker/active` | 200 + **array polos** (bukan `{ data, meta }`) |
+| 13 | `POST /upload` tanpa token | 401 Unauthorized |
+| 14 | `POST /upload` dengan berkas > 5 MB | 413 Payload Too Large |
+| 15 | `POST /upload` dengan berkas PDF | 400, format tidak didukung |
 
 ---
 

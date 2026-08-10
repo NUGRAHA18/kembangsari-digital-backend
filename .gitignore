@@ -63,3 +63,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Prisma client generated files
 /src/generated/prisma
+
+#another
+API_TESTING.md
+FRONTEND_GUIDE.md

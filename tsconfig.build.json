@@ -1,4 +1,12 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+  "comment": "prisma/ dan frontend-handoff/ dikecualikan: keduanya berisi .ts yang tidak ikut dijalankan server (seed.ts lewat tsx, types/api.ts hanya untuk frontend). Jika ikut terkompilasi, rootDir naik ke root project dan hasil build pindah dari dist/main.js ke dist/src/main.js sehingga start:prod & Dockerfile gagal.",
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "prisma",
+    "frontend-handoff",
+    "**/*spec.ts"
+  ]
 }
