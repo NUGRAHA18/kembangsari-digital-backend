@@ -33,6 +33,25 @@ export class UploadService {
   constructor(private readonly config: ConfigService) {}
 
   /**
+   * Nilai environment dibersihkan dulu sebelum dipakai.
+   *
+   * Panel environment milik Render (dan sebagian besar penyedia lain)
+   * menyimpan apa adanya, termasuk tanda kutip. `.env.example` menulis
+   * nilainya di dalam tanda kutip karena dotenv memang membuangnya, jadi
+   * menyalin baris dari sana ke panel Render menghasilkan nilai yang
+   * berisi `"` di kedua ujungnya — dan itu sudah cukup untuk membuat
+   * createClient() menolak URL-nya. Spasi tersisa dari salin-tempel
+   * diperlakukan sama.
+   */
+  private readEnv(key: string): string | undefined {
+    const raw = this.config.get<string>(key)?.trim();
+    if (!raw) return undefined;
+
+    const unquoted = raw.replace(/^['"]|['"]$/g, '').trim();
+    return unquoted || undefined;
+  }
+
+  /**
    * Klien dibuat saat pertama dipakai, bukan saat modul dimuat.
    * Dengan begitu API tetap bisa jalan walau Supabase Storage belum
    * dikonfigurasi — hanya endpoint upload yang menolak permintaan.
@@ -40,26 +59,43 @@ export class UploadService {
   private getClient(): SupabaseClient {
     if (this.client) return this.client;
 
-    const url = this.config.get<string>('SUPABASE_URL');
-    const serviceKey = this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY');
+    const url = this.readEnv('SUPABASE_URL');
+    const serviceKey = this.readEnv('SUPABASE_SERVICE_ROLE_KEY');
 
     if (!url || !serviceKey) {
       throw new ServiceUnavailableException(
-        'Upload belum aktif. Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di file .env terlebih dahulu.',
+        'Upload belum aktif. Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di environment terlebih dahulu.',
       );
     }
 
-    this.client = createClient(url, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    // Skema yang hilang ditambahkan sendiri. Yang disalin pengelola dari
+    // dashboard Supabase kadang berupa "abcd.supabase.co" saja, dan
+    // menolaknya karena itu tidak menolong siapa pun.
+    const normalizedUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+
+    try {
+      this.client = createClient(normalizedUrl, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+    } catch (error) {
+      // Tanpa penangkapan ini, createClient() melempar Error biasa yang
+      // sampai ke client sebagai 500 "Internal server error" tanpa
+      // keterangan apa pun — galat yang mustahil ditelusuri dari sisi
+      // frontend, dan itulah yang terjadi pada laporan A-1.
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `SUPABASE_URL ditolak oleh klien Supabase: ${message} (nilai yang terbaca: "${normalizedUrl}")`,
+      );
+      throw new ServiceUnavailableException(
+        `Konfigurasi penyimpanan tidak sah: ${message} Periksa SUPABASE_URL di environment — nilainya harus berupa URL penuh seperti https://xxxx.supabase.co, tanpa tanda kutip.`,
+      );
+    }
 
     return this.client;
   }
 
   private getBucket(): string {
-    return (
-      this.config.get<string>('SUPABASE_STORAGE_BUCKET') ?? 'kembangsari-media'
-    );
+    return this.readEnv('SUPABASE_STORAGE_BUCKET') ?? 'kembangsari-media';
   }
 
   private resolveFolder(folder?: string): string {
@@ -110,9 +146,12 @@ export class UploadService {
   ): Promise<UploadedFileResult> {
     this.assertValidFile(file);
 
+    // Berkas dan folder dinilai lebih dulu, baru klien dibangun: permintaan
+    // yang memang salah bentuk harus dijawab 400 walau penyimpanannya
+    // sedang tidak terkonfigurasi.
+    const targetFolder = this.resolveFolder(folder);
     const client = this.getClient();
     const bucket = this.getBucket();
-    const targetFolder = this.resolveFolder(folder);
     const objectPath = this.buildObjectPath(targetFolder, file.originalname);
 
     const { error } = await client.storage

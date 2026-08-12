@@ -26,6 +26,7 @@ export const ALLOWED_FOLDERS = [
   'peta',
   'profil',
   'pengaturan',
+  'rumah',
   'umum',
 ] as const;
 

@@ -18,6 +18,24 @@ const prisma = new PrismaClient();
 const photo = (seed: string, w = 1200, h = 800) =>
   `https://picsum.photos/seed/${seed}/${w}/${h}`;
 
+/**
+ * Penanda peta contoh berbeda dari isi seed yang lain dalam dua hal, dan
+ * keduanya membuatnya tidak layak jalan di produksi:
+ *
+ * 1. Blok ini diawali `mapMarker.deleteMany()` — satu-satunya bagian seed
+ *    yang menghapus. Menjalankannya di produksi membuang seluruh titik
+ *    lokasi yang sudah dipasang pengelola lewat dashboard.
+ * 2. Koordinatnya sekitar `-7.79558, 110.16349`, yaitu ~13,8 km dari
+ *    Padukuhan Kembangsari yang sebenarnya (`-7.690025, 110.228583`).
+ *
+ * Karena itu blok ini hanya berjalan di luar produksi. SEED_DEMO_MARKERS=true
+ * tetap disediakan untuk memaksanya, misalnya saat menyiapkan lingkungan
+ * peragaan.
+ */
+const seedDemoMarkers =
+  process.env.SEED_DEMO_MARKERS === 'true' ||
+  process.env.NODE_ENV !== 'production';
+
 /** Tanggal relatif terhadap hari ini, agar agenda lampau & mendatang selalu masuk akal. */
 const daysFromNow = (days: number, hour = 8) => {
   const date = new Date();
@@ -427,89 +445,95 @@ Bapak Suparjo
   const categoryBySlug = (slug: string) =>
     mapCategories.find((c) => c.slug === slug)!.id;
 
-  await prisma.mapMarker.deleteMany();
-  await prisma.mapMarker.createMany({
-    data: [
-      {
-        name: 'Balai Padukuhan Kembangsari',
-        description: 'Pusat kegiatan warga dan tempat musyawarah padukuhan.',
-        latitude: -7.79558,
-        longitude: 110.16349,
-        address: 'Jalan Kembangsari No. 1',
-        isActive: true,
-        image: photo('balai-padukuhan'),
-        categoryId: categoryBySlug('balai-padukuhan'),
-      },
-      {
-        name: 'Masjid Al-Barakah',
-        description: 'Masjid utama Padukuhan Kembangsari.',
-        latitude: -7.7958,
-        longitude: 110.1637,
-        address: 'Jalan Kembangsari RT 02',
-        isActive: true,
-        image: photo('masjid-albarakah'),
-        categoryId: categoryBySlug('masjid-mushola'),
-      },
-      {
-        name: 'Lapangan Kembangsari',
-        description: 'Lapangan serbaguna untuk olahraga dan acara warga.',
-        latitude: -7.7953,
-        longitude: 110.1632,
-        address: 'Jalan Kembangsari RT 01',
-        isActive: true,
-        image: photo('lapangan-kembangsari'),
-        categoryId: categoryBySlug('lapangan'),
-      },
-      {
-        name: 'Pos Posyandu Melati',
-        description: 'Layanan kesehatan ibu dan balita.',
-        latitude: -7.79602,
-        longitude: 110.16401,
-        address: 'Jalan Kembangsari RT 03',
-        phone: '0274-123457',
-        isActive: true,
-        categoryId: categoryBySlug('posyandu'),
-      },
-      {
-        name: 'Rumah Bapak Dukuh',
-        description: 'Kediaman Kepala Padukuhan Kembangsari.',
-        latitude: -7.79541,
-        longitude: 110.16372,
-        address: 'Jalan Kembangsari RT 01',
-        isActive: true,
-        categoryId: categoryBySlug('rumah-dukuh'),
-      },
-      {
-        name: 'SD Negeri Kembangsari',
-        description: 'Sekolah dasar negeri di wilayah padukuhan.',
-        latitude: -7.79488,
-        longitude: 110.16295,
-        address: 'Jalan Raya Kalibawang KM 3',
-        isActive: true,
-        categoryId: categoryBySlug('sekolah'),
-      },
-      {
-        name: 'Makam Umum Kembangsari',
-        description: 'Tempat pemakaman umum warga padukuhan.',
-        latitude: -7.79688,
-        longitude: 110.16512,
-        address: 'Jalan Kembangsari RT 04',
-        isActive: true,
-        categoryId: categoryBySlug('makam'),
-      },
-      {
-        name: 'Rumah Produksi Kripik Pisang Kembar',
-        description: 'Lokasi produksi dan penjualan kripik pisang.',
-        latitude: -7.79625,
-        longitude: 110.16288,
-        address: 'Jalan Kembangsari RT 02',
-        phone: '0812-3456-7890',
-        isActive: true,
-        categoryId: categoryBySlug('umkm'),
-      },
-    ],
-  });
-  console.log('✓ 8 penanda peta');
+  if (!seedDemoMarkers) {
+    console.log(
+      '⏭️  Penanda peta contoh dilewati (produksi). Setel SEED_DEMO_MARKERS=true bila memang diinginkan.',
+    );
+  } else {
+    await prisma.mapMarker.deleteMany();
+    await prisma.mapMarker.createMany({
+      data: [
+        {
+          name: 'Balai Padukuhan Kembangsari',
+          description: 'Pusat kegiatan warga dan tempat musyawarah padukuhan.',
+          latitude: -7.79558,
+          longitude: 110.16349,
+          address: 'Jalan Kembangsari No. 1',
+          isActive: true,
+          image: photo('balai-padukuhan'),
+          categoryId: categoryBySlug('balai-padukuhan'),
+        },
+        {
+          name: 'Masjid Al-Barakah',
+          description: 'Masjid utama Padukuhan Kembangsari.',
+          latitude: -7.7958,
+          longitude: 110.1637,
+          address: 'Jalan Kembangsari RT 02',
+          isActive: true,
+          image: photo('masjid-albarakah'),
+          categoryId: categoryBySlug('masjid-mushola'),
+        },
+        {
+          name: 'Lapangan Kembangsari',
+          description: 'Lapangan serbaguna untuk olahraga dan acara warga.',
+          latitude: -7.7953,
+          longitude: 110.1632,
+          address: 'Jalan Kembangsari RT 01',
+          isActive: true,
+          image: photo('lapangan-kembangsari'),
+          categoryId: categoryBySlug('lapangan'),
+        },
+        {
+          name: 'Pos Posyandu Melati',
+          description: 'Layanan kesehatan ibu dan balita.',
+          latitude: -7.79602,
+          longitude: 110.16401,
+          address: 'Jalan Kembangsari RT 03',
+          phone: '0274-123457',
+          isActive: true,
+          categoryId: categoryBySlug('posyandu'),
+        },
+        {
+          name: 'Rumah Bapak Dukuh',
+          description: 'Kediaman Kepala Padukuhan Kembangsari.',
+          latitude: -7.79541,
+          longitude: 110.16372,
+          address: 'Jalan Kembangsari RT 01',
+          isActive: true,
+          categoryId: categoryBySlug('rumah-dukuh'),
+        },
+        {
+          name: 'SD Negeri Kembangsari',
+          description: 'Sekolah dasar negeri di wilayah padukuhan.',
+          latitude: -7.79488,
+          longitude: 110.16295,
+          address: 'Jalan Raya Kalibawang KM 3',
+          isActive: true,
+          categoryId: categoryBySlug('sekolah'),
+        },
+        {
+          name: 'Makam Umum Kembangsari',
+          description: 'Tempat pemakaman umum warga padukuhan.',
+          latitude: -7.79688,
+          longitude: 110.16512,
+          address: 'Jalan Kembangsari RT 04',
+          isActive: true,
+          categoryId: categoryBySlug('makam'),
+        },
+        {
+          name: 'Rumah Produksi Kripik Pisang Kembar',
+          description: 'Lokasi produksi dan penjualan kripik pisang.',
+          latitude: -7.79625,
+          longitude: 110.16288,
+          address: 'Jalan Kembangsari RT 02',
+          phone: '0812-3456-7890',
+          isActive: true,
+          categoryId: categoryBySlug('umkm'),
+        },
+      ],
+    });
+    console.log('✓ 8 penanda peta');
+  }
 
   // ==================== POPULATION STATS ====================
   const statsData = [

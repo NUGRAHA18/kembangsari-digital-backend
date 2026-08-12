@@ -18,7 +18,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; email: string; role: string }) {
+  async validate(payload: { sub?: string; email?: string; role?: string }) {
+    // Rahasia yang sama juga menandatangani `state` milik alur Google, dan
+    // payload itu tidak punya `sub`. Ditolak di sini supaya token yang
+    // salah alur menjadi 401, bukan galat Prisma yang berujung 500.
+    if (!payload.sub) {
+      throw new UnauthorizedException('Token tidak sah');
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
     });

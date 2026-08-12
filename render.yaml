@@ -50,12 +50,36 @@ services:
       # ---- Supabase Storage ----
       # Tanpa dua variabel pertama, seluruh endpoint /upload menolak
       # permintaan.
+      #
+      # PENTING saat mengisinya di Dashboard Render: tempel nilainya TANPA
+      # tanda kutip. Render menyimpan apa adanya, dan SUPABASE_URL yang
+      # berisi karakter " ditolak klien Supabase — itulah penyebab seluruh
+      # unggahan menjawab 500 pada putaran sebelumnya.
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         value: kembangsari-media
+
+      # ---- Masuk dengan akun Google ----
+      # Boleh dikosongkan: tanpa ketiganya, GET /auth/google menjawab 503
+      # dan login email + kata sandi tetap berjalan seperti biasa.
+      #
+      # GOOGLE_CALLBACK_URL harus sama persis dengan "Authorized redirect
+      # URI" di Google Cloud Console, yaitu
+      # https://kembangsari-backend.onrender.com/api/v1/auth/google/callback
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+
+      # Tujuan pengalihan saat GET /auth/google dipanggil tanpa ?redirect=.
+      # Daftar putih origin-nya sendiri jatuh ke CORS_ORIGINS.
+      - key: FRONTEND_URL
+        sync: false
 
       # Database Supabase sudah berisi data hasil seed, jadi biarkan false.
       # Set true hanya bila suatu saat menunjuk database baru yang kosong.
