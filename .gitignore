@@ -64,6 +64,21 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # Prisma client generated files
 /src/generated/prisma
 
-#another
-API_TESTING.md
-FRONTEND_GUIDE.md
+# ---- Dokumen kerja internal ----
+# Catatan bolak-balik antara tim backend dan frontend, daftar pekerjaan, dan
+# draf proposal. Bukan rahasia — sudah diperiksa tidak memuat kredensial —
+# tetapi juga bukan sesuatu yang perlu terbaca umum di GitHub.
+#
+# Awalan "/" penting dan bukan hiasan. Tanpa itu, pola seperti
+# FRONTEND_GUIDE.md juga mencocokkan berkas bernama sama di DALAM subfolder,
+# dan itulah yang selama ini membuat frontend-handoff/FRONTEND_GUIDE.md tidak
+# pernah ikut ke GitHub padahal folder itu justru dibuat untuk dibagikan.
+#
+# Ingat juga: menambahkan baris di sini TIDAK menghapus berkas yang sudah
+# terlanjur dilacak. Untuk itu perlu `git rm --cached <berkas>` sekali.
+/LAPORAN-BACKEND*.md
+/JAWABAN-LAPORAN-BACKEND*.md
+/TODO.md
+/ringkasan.md
+/API_TESTING.md
+/FRONTEND_GUIDE.md
