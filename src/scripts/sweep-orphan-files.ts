@@ -19,7 +19,12 @@
 import 'dotenv/config';
 
 import { PrismaClient } from '@prisma/client';
-import { createClient } from '@supabase/supabase-js';
+
+import {
+  createStorageClient,
+  normalizeSupabaseUrl,
+  readEnvValue,
+} from '../common/utils/supabase-storage.util';
 
 const prisma = new PrismaClient();
 
@@ -71,8 +76,8 @@ async function connectWithRetry(attempts = 5, delayMs = 2000) {
 }
 
 function getSupabase() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = readEnvValue(process.env.SUPABASE_URL);
+  const key = readEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   if (!url || !key) {
     throw new Error(
@@ -80,9 +85,7 @@ function getSupabase() {
     );
   }
 
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  return createStorageClient(normalizeSupabaseUrl(url), key);
 }
 
 /** Mengubah URL publik menjadi path objek; null bila bukan milik bucket ini. */
@@ -191,7 +194,7 @@ async function listAllObjects(
   let offset = 0;
 
   for (;;) {
-    const { data, error } = await supabase.storage
+    const { data, error } = await supabase
       .from(BUCKET)
       .list(prefix, { limit: PAGE_SIZE, offset });
 
@@ -295,7 +298,7 @@ async function main() {
 
   for (let i = 0; i < orphans.length; i += BATCH) {
     const batch = orphans.slice(i, i + BATCH).map((o) => o.path);
-    const { error } = await supabase.storage.from(BUCKET).remove(batch);
+    const { error } = await supabase.from(BUCKET).remove(batch);
 
     if (error) {
       console.error(`\nGagal menghapus sebagian berkas: ${error.message}`);
