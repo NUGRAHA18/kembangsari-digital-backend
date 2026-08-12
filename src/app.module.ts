@@ -12,6 +12,7 @@ import { AgendaModule } from './modules/agenda/agenda.module';
 import { AnnouncementModule } from './modules/announcement/announcement.module';
 import { MonographyModule } from './modules/monography/monography.module';
 import { MapsModule } from './modules/maps/maps.module';
+import { HouseModule } from './modules/house/house.module';
 import { GalleryModule } from './modules/gallery/gallery.module';
 import { UmkmModule } from './modules/umkm/umkm.module';
 import { PotentialModule } from './modules/potential/potential.module';
@@ -36,6 +37,7 @@ import { UploadModule } from './modules/upload/upload.module';
     AnnouncementModule,
     MonographyModule,
     MapsModule,
+    HouseModule,
     GalleryModule,
     UmkmModule,
     PotentialModule,

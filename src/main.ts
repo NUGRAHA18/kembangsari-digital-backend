@@ -5,6 +5,7 @@ import { SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import { buildOpenApiDocument } from './swagger';
 
@@ -57,7 +58,11 @@ async function bootstrap() {
     }),
   );
 
-  app.useGlobalFilters(new PrismaExceptionFilter());
+  // Urutannya penting dan terbalik dari yang terlihat: Nest memeriksa
+  // filter global dari yang terakhir didaftarkan. PrismaExceptionFilter
+  // karena itu didaftarkan belakangan supaya tetap mendapat giliran
+  // sebelum jaring @Catch() kosong milik AllExceptionsFilter.
+  app.useGlobalFilters(new AllExceptionsFilter(), new PrismaExceptionFilter());
 
   SwaggerModule.setup('docs', app, buildOpenApiDocument(app));
 

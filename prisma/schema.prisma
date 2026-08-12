@@ -102,53 +102,93 @@ enum KKNSubProgram {
   PENERANGAN_JALAN
 }
 
+enum FamilyRelation {
+  KEPALA_KELUARGA
+  ISTRI
+  SUAMI
+  ANAK
+  MENANTU
+  CUCU
+  ORANG_TUA
+  FAMILI_LAIN
+  LAINNYA
+}
+
 // ============================================
 // MODELS
 // ============================================
 
 // ---------- AUTH ----------
 model User {
-  id        String   @id @default(cuid())
-  name      String
-  email     String   @unique
-  password  String
+  id       String @id @default(cuid())
+  name     String
+  email    String @unique
+  password String
 
-  role      Role     @default(ADMIN)
+  role Role @default(ADMIN)
 
-  news      News[]
+  news        News[]
+  authTickets AuthTicket[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
+/// Tiket sekali pakai yang menjembatani alur OAuth Google dengan server
+/// frontend. Backend mengalihkan browser ke frontend membawa tiket ini di
+/// query string, lalu frontend menukarnya menjadi JWT lewat POST /auth/ticket.
+///
+/// JWT-nya sendiri tidak pernah lewat URL: apa pun yang ada di URL ikut
+/// tercatat di riwayat peramban, log server, dan header Referer. Tiket yang
+/// hangus setelah sekali tukar dan kedaluwarsa dalam dua menit tidak berguna
+/// bagi siapa pun yang menemukannya belakangan.
+model AuthTicket {
+  id        String    @id @default(cuid())
+  /// SHA-256 dari tiket, bukan tiketnya. Bocornya isi tabel ini tidak
+  /// memberi siapa pun tiket yang bisa ditukar.
+  tokenHash String    @unique
+  expiresAt DateTime
+  /// Terisi saat tiket ditukar. Baris tetap disimpan sebentar supaya
+  /// penukaran kedua bisa dijawab "sudah dipakai", bukan "tidak dikenal".
+  usedAt    DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
 // ---------- BERITA ----------
 model Category {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  slug      String   @unique
+  id   String @id @default(cuid())
+  name String @unique
+  slug String @unique
 
-  news      News[]
+  news News[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model News {
-  id          String   @id @default(cuid())
-  title       String
-  slug        String   @unique
-  content     String   @db.Text
-  thumbnail   String?
-  published   Boolean  @default(false)
+  id        String  @id @default(cuid())
+  title     String
+  slug      String  @unique
+  content   String  @db.Text
+  thumbnail String?
+  published Boolean @default(false)
 
-  categoryId  String
-  category    Category @relation(fields: [categoryId], references: [id])
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
 
   createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdBy   User   @relation(fields: [createdById], references: [id])
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ---------- AGENDA ----------
@@ -166,90 +206,90 @@ model Agenda {
 
 // ---------- PENGUMUMAN ----------
 model Announcement {
-  id          String   @id @default(cuid())
-  title       String
-  content     String   @db.Text
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  title     String
+  content   String   @db.Text
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ---------- PROFIL PADUKUHAN ----------
 model Profile {
-  id              String   @id @default(cuid())
-  slug            String   @unique
-  title           String
-  content         String   @db.Text
-  thumbnail       String?
-  
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  title     String
+  content   String  @db.Text
+  thumbnail String?
+
   // Metadata
   metaTitle       String?
   metaDescription String?
 
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ---------- MONOGRAFI (Statistik Penduduk) ----------
 model PopulationStat {
-  id              String            @id @default(cuid())
+  id              String @id @default(cuid())
   year            Int
   totalPopulation Int
   maleCount       Int
   femaleCount     Int
-  
+
   // Pendidikan
-  educationSD     Int?
-  educationSLTP   Int?
-  educationSLTA   Int?
-  educationD1_D3  Int?
-  educationS1     Int?
-  educationS2     Int?
-  educationS3     Int?
+  educationSD       Int?
+  educationSLTP     Int?
+  educationSLTA     Int?
+  educationD1_D3    Int?
+  educationS1       Int?
+  educationS2       Int?
+  educationS3       Int?
   educationNoSchool Int?
-  
+
   // Pekerjaan
-  employmentData  Json?             // Flexible JSON untuk data pekerjaan
-  
+  employmentData Json? // Flexible JSON untuk data pekerjaan
+
   // Agama
-  religionIslam   Int?
+  religionIslam      Int?
   religionProtestant Int?
   religionCatholic   Int?
-  religionHindu   Int?
-  religionBuddha  Int?
-  religionKonghucu Int?
-  religionOther   Int?
-  
+  religionHindu      Int?
+  religionBuddha     Int?
+  religionKonghucu   Int?
+  religionOther      Int?
+
   // Keluarga
   familyHeadCount Int?
   familyCount     Int?
-  
+
   // Wilayah
-  rtCount         Int?
-  rwCount         Int?
-  
-  isPublished     Boolean           @default(false)
-  
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  rtCount Int?
+  rwCount Int?
+
+  isPublished Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([year])
 }
 
 // ---------- PETA DIGITAL ----------
 model MapCategory {
-  id        String      @id @default(cuid())
-  name      String      @unique
-  slug      String      @unique
-  icon      String?     // Nama icon
-  markers   MapMarker[]
+  id      String      @id @default(cuid())
+  name    String      @unique
+  slug    String      @unique
+  icon    String? // Nama icon
+  markers MapMarker[]
 
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model MapMarker {
-  id          String        @id @default(cuid())
+  id          String  @id @default(cuid())
   name        String
   description String?
   latitude    Float
@@ -257,48 +297,116 @@ model MapMarker {
   address     String?
   phone       String?
   image       String?
-  isActive    Boolean       @default(true)
+  isActive    Boolean @default(true)
 
-  categoryId  String
-  category    MapCategory   @relation(fields: [categoryId], references: [id])
+  categoryId String
+  category   MapCategory @relation(fields: [categoryId], references: [id])
 
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ---------- RUMAH WARGA ----------
+model House {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  label          String
+  /// Teks, bukan angka: ada RT "6A" di beberapa padukuhan.
+  rt             String
+  rw             String
+  latitude       Float
+  longitude      Float
+  address        String?
+  photo          String?
+  note           String?
+  /// Kapan datanya terakhir dicek pendata, BUKAN kapan barisnya tersentuh.
+  /// `updatedAt` ikut berubah saat salah ketik dibetulkan, dan itu bukan
+  /// yang dimaksud "data diverifikasi 3 Agustus 2026".
+  dataVerifiedAt DateTime?
+  isActive       Boolean   @default(true)
+
+  families Family[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Peta menyaring per RT/RW dan hanya menggambar rumah yang aktif.
+  @@index([rw, rt])
+  @@index([isActive])
+}
+
+model Family {
+  id       String  @id @default(cuid())
+  /// Nomor Kartu Keluarga, boleh kosong — pendata tidak selalu memegangnya.
+  kkNumber String?
+  /// Urutan tampil: "KK 1", "KK 2".
+  order    Int     @default(0)
+
+  houseId String
+  house   House  @relation(fields: [houseId], references: [id], onDelete: Cascade)
+
+  residents Resident[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([houseId])
+}
+
+model Resident {
+  id        String         @id @default(cuid())
+  name      String
+  /// TAHUN lahir, bukan tanggal, dan bukan umur.
+  /// Pendata di lapangan hampir selalu tahu "44 tahun", jarang tahu tanggal
+  /// persisnya. Menyimpan umur sebagai angka membuat seluruh data salah
+  /// setahun kemudian; tahun lahir tidak pernah basi.
+  birthYear Int?
+  gender    Gender?
+  relation  FamilyRelation
+  order     Int            @default(0)
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([familyId])
 }
 
 // ---------- GALERI ----------
 model GalleryAlbum {
-  id          String       @id @default(cuid())
+  id          String        @id @default(cuid())
   name        String
-  slug        String       @unique
+  slug        String        @unique
   description String?
   thumbnail   String?
   items       GalleryItem[]
 
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model GalleryItem {
-  id          String       @id @default(cuid())
-  type        GalleryType  @default(FOTO)
-  url         String
-  caption     String?
-  isFeatured  Boolean      @default(false)
+  id         String      @id @default(cuid())
+  type       GalleryType @default(FOTO)
+  url        String
+  caption    String?
+  isFeatured Boolean     @default(false)
 
-  albumId     String
-  album       GalleryAlbum @relation(fields: [albumId], references: [id])
+  albumId String
+  album   GalleryAlbum @relation(fields: [albumId], references: [id])
 
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ---------- UMKM ----------
 model UMKM {
-  id          String   @id @default(cuid())
+  id          String      @id @default(cuid())
   name        String
-  slug        String   @unique
-  description String   @db.Text
+  slug        String      @unique
+  description String      @db.Text
   address     String?
   phone       String?
   whatsapp    String?
@@ -308,20 +416,20 @@ model UMKM {
   website     String?
   latitude    Float?
   longitude   Float?
-  isActive    Boolean  @default(true)
+  isActive    Boolean     @default(true)
   images      UMKMImage[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 }
 
 model UMKMImage {
-  id        String @id @default(cuid())
+  id        String  @id @default(cuid())
   url       String
   caption   String?
   isPrimary Boolean @default(false)
 
-  umkmId    String
-  umkm      UMKM   @relation(fields: [umkmId], references: [id])
+  umkmId String
+  umkm   UMKM   @relation(fields: [umkmId], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -329,73 +437,73 @@ model UMKMImage {
 
 // ---------- POTENSI PADUKUHAN ----------
 model Potential {
-  id              String           @id @default(cuid())
-  name            String
-  slug            String           @unique
-  category        PotentialCategory @default(LAINNYA)
-  description     String           @db.Text
-  thumbnail       String?
-  address         String?
-  latitude        Float?
-  longitude       Float?
-  contactPerson   String?
-  contactPhone    String?
-  isActive        Boolean          @default(true)
+  id            String            @id @default(cuid())
+  name          String
+  slug          String            @unique
+  category      PotentialCategory @default(LAINNYA)
+  description   String            @db.Text
+  thumbnail     String?
+  address       String?
+  latitude      Float?
+  longitude     Float?
+  contactPerson String?
+  contactPhone  String?
+  isActive      Boolean           @default(true)
 
-  images          PotentialImage[]
+  images PotentialImage[]
 
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model PotentialImage {
-  id          String   @id @default(cuid())
-  url         String
-  caption     String?
-  isPrimary   Boolean  @default(false)
+  id        String  @id @default(cuid())
+  url       String
+  caption   String?
+  isPrimary Boolean @default(false)
 
   potentialId String
   potential   Potential @relation(fields: [potentialId], references: [id])
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ---------- PROGRAM KKN ----------
 model KKNProgram {
-  id            String         @id @default(cuid())
-  subProgram    KKNSubProgram  @default(RUMAH_BELAJAR)
-  title         String
-  slug          String         @unique
-  description   String         @db.Text
-  thumbnail     String?
-  content       String         @db.Text
-  isActive      Boolean        @default(true)
-  activities    KKNActivity[]
+  id          String        @id @default(cuid())
+  subProgram  KKNSubProgram @default(RUMAH_BELAJAR)
+  title       String
+  slug        String        @unique
+  description String        @db.Text
+  thumbnail   String?
+  content     String        @db.Text
+  isActive    Boolean       @default(true)
+  activities  KKNActivity[]
 
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model KKNActivity {
-  id          String     @id @default(cuid())
+  id          String    @id @default(cuid())
   title       String
   description String?
   date        DateTime?
   image       String?
 
-  programId   String
-  program     KKNProgram @relation(fields: [programId], references: [id])
+  programId String
+  program   KKNProgram @relation(fields: [programId], references: [id])
 
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ---------- PENGATURAN WEBSITE ----------
 model Setting {
-  id        String @id @default(cuid())
-  key       String @unique  // e.g. site_name, site_description, logo, favicon, banner, address, phone, email, instagram, facebook, youtube, footer_text, about_us
-  value     String @db.Text
+  id    String @id @default(cuid())
+  key   String @unique // e.g. site_name, site_description, logo, favicon, banner, address, phone, email, instagram, facebook, youtube, footer_text, about_us
+  value String @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
