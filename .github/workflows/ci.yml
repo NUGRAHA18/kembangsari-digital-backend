@@ -15,10 +15,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Disamakan dengan base image di Dockerfile. CI yang menguji di versi
+      # Node berbeda dari yang dijalankan produksi adalah cara paling halus
+      # untuk meloloskan galat yang hanya muncul setelah deploy.
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies

@@ -1,5 +1,23 @@
+# Node 22, bukan 20, karena dua hal:
+#
+# 1. Node 20 sudah melewati akhir dukungannya, jadi tidak lagi menerima
+#    tambalan keamanan.
+# 2. WebSocket global baru ada sejak Node 22. Beberapa pustaka membangun
+#    klien Realtime-nya di konstruktor dan menuntut global itu ada —
+#    kegagalan yang hanya muncul di container dan tidak pernah terlihat di
+#    komputer pengembang yang sudah memakai Node 22.
+#
+# Aplikasinya sendiri kini tidak bergantung pada WebSocket sama sekali
+# (lihat src/common/utils/supabase-storage.util.ts), jadi butir kedua bukan
+# lagi penyebab kegagalan — hanya alasan tambahan untuk tidak tertinggal.
+#
+# `bcrypt` aman ikut naik: versi 6 memakai prebuild N-API, yang stabil
+# lintas versi Node dan dipilih berdasarkan platform serta libc, bukan
+# berdasarkan ABI Node. Itu sebabnya `npm ci --ignore-scripts` di tahap
+# produksi tetap menemukan binernya.
+
 # ---- Build Stage ----
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -19,7 +37,7 @@ RUN npx prisma generate
 RUN npm run build
 
 # ---- Production Stage ----
-FROM node:20-alpine AS production
+FROM node:22-alpine AS production
 
 WORKDIR /app
 
