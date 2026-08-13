@@ -15,6 +15,7 @@ import {
   ApiFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -26,11 +27,7 @@ import { AuthService } from './auth.service';
 
 import { ApiErrorEntity } from '../common/dto/api-error.dto';
 import { LoginDto } from './dto/login.dto';
-import {
-  ExchangeTicketDto,
-  GoogleAuthQueryDto,
-  GoogleCallbackQueryDto,
-} from './dto/google.dto';
+import { ExchangeTicketDto, GoogleAuthQueryDto } from './dto/google.dto';
 import { LoginResponseEntity } from './entities/auth.entity';
 import { GoogleOAuthService } from './google-oauth.service';
 
@@ -109,8 +106,32 @@ export class AuthController {
     description: 'Akun Google ini belum terdaftar sebagai pengelola portal.',
     type: ApiErrorEntity,
   })
+  @ApiQuery({
+    name: 'code',
+    required: false,
+    description: 'Kode otorisasi dari Google',
+  })
+  @ApiQuery({
+    name: 'state',
+    required: false,
+    description: '`state` yang dikirim balik Google',
+  })
+  @ApiQuery({
+    name: 'error',
+    required: false,
+    description: 'Terisi bila pengelola menekan "Batal" di layar Google',
+  })
+  // Ketiganya diambil satu per satu, bukan lewat DTO. Query string di sini
+  // disusun Google, bukan frontend kita: selain code/state/error ia juga
+  // mengirim scope, authuser, prompt, dan iss — dan `forbidNonWhitelisted`
+  // di main.ts menjawab semua itu dengan 400 sebelum callback sempat
+  // berjalan. Mendaftarkan nama-nama tambahan itu ke DTO hanya bertahan
+  // sampai Google menambah satu parameter lagi, jadi rute ini saja yang
+  // dibebaskan; parameter tak dikenal cukup diabaikan.
   async googleCallback(
-    @Query() query: GoogleCallbackQueryDto,
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') error: string | undefined,
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
@@ -120,17 +141,17 @@ export class AuthController {
     const nonce = readCookie(req.headers.cookie, OAUTH_NONCE_COOKIE);
     res.clearCookie(OAUTH_NONCE_COOKIE, { path: '/' });
 
-    const target = this.authService.readOAuthState(query.state ?? '', nonce);
+    const target = this.authService.readOAuthState(state ?? '', nonce);
 
     // Pengelola menekan "Batal" di layar Google. Bukan galat, jadi
     // dikembalikan ke halaman masuk dengan keterangan, bukan halaman error.
-    if (query.error || !query.code) {
-      target.searchParams.set('error', query.error ?? 'akses_ditolak');
+    if (error || !code) {
+      target.searchParams.set('error', error ?? 'akses_ditolak');
       res.redirect(target.toString());
       return;
     }
 
-    const profile = await this.google.fetchProfile(query.code);
+    const profile = await this.google.fetchProfile(code);
     const ticket = await this.authService.issueGoogleTicket(profile.email);
 
     target.searchParams.set('ticket', ticket);
