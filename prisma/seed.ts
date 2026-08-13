@@ -19,14 +19,20 @@ const photo = (seed: string, w = 1200, h = 800) =>
   `https://picsum.photos/seed/${seed}/${w}/${h}`;
 
 /**
- * Penanda peta contoh berbeda dari isi seed yang lain dalam dua hal, dan
- * keduanya membuatnya tidak layak jalan di produksi:
+ * Titik tengah Padukuhan Kembangsari yang sebenarnya.
  *
- * 1. Blok ini diawali `mapMarker.deleteMany()` — satu-satunya bagian seed
- *    yang menghapus. Menjalankannya di produksi membuang seluruh titik
- *    lokasi yang sudah dipasang pengelola lewat dashboard.
- * 2. Koordinatnya sekitar `-7.79558, 110.16349`, yaitu ~13,8 km dari
- *    Padukuhan Kembangsari yang sebenarnya (`-7.690025, 110.228583`).
+ * Seluruh koordinat contoh di berkas ini disusun di sekitarnya. Sebelumnya
+ * klasternya berpusat di `-7.79558, 110.16349` — ~13,8 km ke barat daya,
+ * di luar padukuhan — dan itu terbawa ke produksi lewat penanda peta,
+ * UMKM, potensi, dan titik tengah peta di tabel Setting.
+ */
+const PUSAT_PADUKUHAN = { latitude: -7.690025, longitude: 110.228583 };
+
+/**
+ * Penanda peta contoh berbeda dari isi seed yang lain: bloknya diawali
+ * `mapMarker.deleteMany()`, satu-satunya penghapusan menyeluruh yang
+ * tersisa di seed ini. Menjalankannya di produksi membuang seluruh titik
+ * lokasi yang sudah dipasang pengelola lewat dashboard.
  *
  * Karena itu blok ini hanya berjalan di luar produksi. SEED_DEMO_MARKERS=true
  * tetap disediakan untuk memaksanya, misalnya saat menyiapkan lingkungan
@@ -92,15 +98,21 @@ async function main() {
       value:
         'Padukuhan Kembangsari adalah salah satu padukuhan di Kalurahan Banjararum, Kapanewon Kalibawang, Kabupaten Kulon Progo. Dikenal dengan potensi pertanian, kerajinan bambu, dan semangat gotong royong warganya.',
     },
-    { key: 'map_latitude', value: '-7.795580' },
-    { key: 'map_longitude', value: '110.163490' },
+    { key: 'map_latitude', value: PUSAT_PADUKUHAN.latitude.toFixed(6) },
+    { key: 'map_longitude', value: PUSAT_PADUKUHAN.longitude.toFixed(6) },
     { key: 'map_zoom', value: '15' },
   ];
 
+  // `update: {}`, bukan `update: { value }`. Seluruh isi tabel ini bisa
+  // diubah pengelola lewat dashboard, jadi menimpanya saat seed diulang
+  // berarti mengembalikan nama situs, banner, dan titik tengah peta ke
+  // nilai contoh — persis pekerjaan yang baru saja selesai dibetulkan.
+  // Seed di sini hanya bertugas mengisi yang belum ada, sama seperti
+  // upsert user admin di atas.
   for (const setting of settingsData) {
     await prisma.setting.upsert({
       where: { key: setting.key },
-      update: { value: setting.value },
+      update: {},
       create: setting,
     });
   }
@@ -378,42 +390,54 @@ Bapak Suparjo
   console.log(`✓ ${agendaData.length} agenda (3 lampau, 4 mendatang)`);
 
   // ==================== ANNOUNCEMENT ====================
-  await prisma.announcement.deleteMany();
-  await prisma.announcement.createMany({
-    data: [
-      {
-        title: 'Pembayaran Iuran Kas RT',
-        content:
-          'Diberitahukan kepada seluruh warga bahwa pembayaran iuran kas RT dapat dilakukan setiap hari Minggu pukul 08.00-12.00 WIB di rumah Ketua RT masing-masing.',
-        isActive: true,
-      },
-      {
-        title: 'Jadwal Layanan Posyandu',
-        content:
-          'Posyandu Melati melayani setiap hari Kamis minggu kedua, pukul 09.00-12.00 WIB di Pos Posyandu Melati. Mohon membawa buku KIA.',
-        isActive: true,
-      },
-      {
-        title: 'Pemadaman Listrik Terjadwal',
-        content:
-          'PLN akan melakukan pemeliharaan jaringan pada hari Selasa pukul 09.00-15.00 WIB. Warga diimbau mempersiapkan penerangan cadangan.',
-        isActive: true,
-      },
-      {
-        title: 'Pendaftaran Anggota Bank Sampah',
-        content:
-          'Pendaftaran anggota Bank Sampah Kembangsari dibuka setiap Sabtu di Balai Padukuhan. Tidak dipungut biaya pendaftaran.',
-        isActive: true,
-      },
-      {
-        title: 'Penutupan Sementara Jalan RT 02',
-        content:
-          'Sehubungan dengan pengecoran jalan, ruas jalan RT 02 ditutup sementara. Pengumuman ini sudah tidak berlaku.',
-        isActive: false,
-      },
-    ],
-  });
-  console.log('✓ 5 pengumuman (4 aktif, 1 arsip)');
+  // Pengumuman tidak punya kolom unik untuk di-upsert, jadi seed hanya
+  // mengisi tabel yang masih kosong. Sebelumnya blok ini diawali
+  // `announcement.deleteMany()` tanpa syarat — kembaran persis dari
+  // masalah penanda peta di putaran ketiga: satu kali seed tidak sengaja
+  // jalan di produksi sudah cukup untuk menghapus seluruh pengumuman yang
+  // ditulis pengelola.
+  const announcementCount = await prisma.announcement.count();
+  if (announcementCount > 0) {
+    console.log(
+      `⏭️  ${announcementCount} pengumuman sudah ada, seed pengumuman dilewati`,
+    );
+  } else {
+    await prisma.announcement.createMany({
+      data: [
+        {
+          title: 'Pembayaran Iuran Kas RT',
+          content:
+            'Diberitahukan kepada seluruh warga bahwa pembayaran iuran kas RT dapat dilakukan setiap hari Minggu pukul 08.00-12.00 WIB di rumah Ketua RT masing-masing.',
+          isActive: true,
+        },
+        {
+          title: 'Jadwal Layanan Posyandu',
+          content:
+            'Posyandu Melati melayani setiap hari Kamis minggu kedua, pukul 09.00-12.00 WIB di Pos Posyandu Melati. Mohon membawa buku KIA.',
+          isActive: true,
+        },
+        {
+          title: 'Pemadaman Listrik Terjadwal',
+          content:
+            'PLN akan melakukan pemeliharaan jaringan pada hari Selasa pukul 09.00-15.00 WIB. Warga diimbau mempersiapkan penerangan cadangan.',
+          isActive: true,
+        },
+        {
+          title: 'Pendaftaran Anggota Bank Sampah',
+          content:
+            'Pendaftaran anggota Bank Sampah Kembangsari dibuka setiap Sabtu di Balai Padukuhan. Tidak dipungut biaya pendaftaran.',
+          isActive: true,
+        },
+        {
+          title: 'Penutupan Sementara Jalan RT 02',
+          content:
+            'Sehubungan dengan pengecoran jalan, ruas jalan RT 02 ditutup sementara. Pengumuman ini sudah tidak berlaku.',
+          isActive: false,
+        },
+      ],
+    });
+    console.log('✓ 5 pengumuman (4 aktif, 1 arsip)');
+  }
 
   // ==================== MAP CATEGORIES ====================
   const mapCategoriesData = [
@@ -456,8 +480,8 @@ Bapak Suparjo
         {
           name: 'Balai Padukuhan Kembangsari',
           description: 'Pusat kegiatan warga dan tempat musyawarah padukuhan.',
-          latitude: -7.79558,
-          longitude: 110.16349,
+          latitude: -7.690025,
+          longitude: 110.228583,
           address: 'Jalan Kembangsari No. 1',
           isActive: true,
           image: photo('balai-padukuhan'),
@@ -466,8 +490,8 @@ Bapak Suparjo
         {
           name: 'Masjid Al-Barakah',
           description: 'Masjid utama Padukuhan Kembangsari.',
-          latitude: -7.7958,
-          longitude: 110.1637,
+          latitude: -7.690245,
+          longitude: 110.228793,
           address: 'Jalan Kembangsari RT 02',
           isActive: true,
           image: photo('masjid-albarakah'),
@@ -476,8 +500,8 @@ Bapak Suparjo
         {
           name: 'Lapangan Kembangsari',
           description: 'Lapangan serbaguna untuk olahraga dan acara warga.',
-          latitude: -7.7953,
-          longitude: 110.1632,
+          latitude: -7.689745,
+          longitude: 110.228293,
           address: 'Jalan Kembangsari RT 01',
           isActive: true,
           image: photo('lapangan-kembangsari'),
@@ -486,8 +510,8 @@ Bapak Suparjo
         {
           name: 'Pos Posyandu Melati',
           description: 'Layanan kesehatan ibu dan balita.',
-          latitude: -7.79602,
-          longitude: 110.16401,
+          latitude: -7.690465,
+          longitude: 110.229103,
           address: 'Jalan Kembangsari RT 03',
           phone: '0274-123457',
           isActive: true,
@@ -496,8 +520,8 @@ Bapak Suparjo
         {
           name: 'Rumah Bapak Dukuh',
           description: 'Kediaman Kepala Padukuhan Kembangsari.',
-          latitude: -7.79541,
-          longitude: 110.16372,
+          latitude: -7.689855,
+          longitude: 110.228813,
           address: 'Jalan Kembangsari RT 01',
           isActive: true,
           categoryId: categoryBySlug('rumah-dukuh'),
@@ -505,8 +529,8 @@ Bapak Suparjo
         {
           name: 'SD Negeri Kembangsari',
           description: 'Sekolah dasar negeri di wilayah padukuhan.',
-          latitude: -7.79488,
-          longitude: 110.16295,
+          latitude: -7.689325,
+          longitude: 110.228043,
           address: 'Jalan Raya Kalibawang KM 3',
           isActive: true,
           categoryId: categoryBySlug('sekolah'),
@@ -514,8 +538,8 @@ Bapak Suparjo
         {
           name: 'Makam Umum Kembangsari',
           description: 'Tempat pemakaman umum warga padukuhan.',
-          latitude: -7.79688,
-          longitude: 110.16512,
+          latitude: -7.691325,
+          longitude: 110.230213,
           address: 'Jalan Kembangsari RT 04',
           isActive: true,
           categoryId: categoryBySlug('makam'),
@@ -523,8 +547,8 @@ Bapak Suparjo
         {
           name: 'Rumah Produksi Kripik Pisang Kembar',
           description: 'Lokasi produksi dan penjualan kripik pisang.',
-          latitude: -7.79625,
-          longitude: 110.16288,
+          latitude: -7.690695,
+          longitude: 110.227973,
           address: 'Jalan Kembangsari RT 02',
           phone: '0812-3456-7890',
           isActive: true,
@@ -730,8 +754,8 @@ Bapak Suparjo
       phone: '0812-3456-7890',
       whatsapp: '6281234567890',
       instagram: 'https://instagram.com/kripikpisangkembar',
-      latitude: -7.79625,
-      longitude: 110.16288,
+      latitude: -7.690695,
+      longitude: 110.227973,
       isActive: true,
       imageCaptions: [
         'Kemasan kripik pisang rasa original',
@@ -747,8 +771,8 @@ Bapak Suparjo
       address: 'Jalan Kembangsari RT 01',
       phone: '0813-2345-6789',
       whatsapp: '6281323456789',
-      latitude: -7.79512,
-      longitude: 110.16334,
+      latitude: -7.689565,
+      longitude: 110.228433,
       isActive: true,
       imageCaptions: ['Tempe kemasan daun pisang', 'Proses peragian'],
     },
@@ -761,8 +785,8 @@ Bapak Suparjo
       phone: '0857-1234-5678',
       whatsapp: '6285712345678',
       instagram: 'https://instagram.com/bambulestari',
-      latitude: -7.79663,
-      longitude: 110.16428,
+      latitude: -7.691075,
+      longitude: 110.229373,
       isActive: true,
       imageCaptions: [
         'Anyaman besek bambu',
@@ -779,8 +803,8 @@ Bapak Suparjo
       address: 'Jalan Raya Kalibawang KM 3',
       phone: '0878-9876-5432',
       whatsapp: '6287898765432',
-      latitude: -7.79471,
-      longitude: 110.16271,
+      latitude: -7.689155,
+      longitude: 110.227803,
       isActive: true,
       imageCaptions: ['Menu gudeg dan sayur lodeh', 'Suasana warung'],
     },
@@ -793,8 +817,8 @@ Bapak Suparjo
       phone: '0895-6789-1234',
       whatsapp: '6289567891234',
       website: 'https://gulasemutmenoreh.example.id',
-      latitude: -7.79712,
-      longitude: 110.16483,
+      latitude: -7.691565,
+      longitude: 110.229923,
       isActive: true,
       imageCaptions: [
         'Gula semut kemasan 250 gram',
@@ -809,8 +833,8 @@ Bapak Suparjo
         'Batik tulis motif khas Kulon Progo. Sedang tidak menerima pesanan karena pengrajin sedang cuti produksi.',
       address: 'Jalan Kembangsari RT 02',
       phone: '0856-4321-8765',
-      latitude: -7.79589,
-      longitude: 110.16311,
+      latitude: -7.690335,
+      longitude: 110.228203,
       isActive: false,
       imageCaptions: ['Kain batik motif gerabah'],
     },
@@ -851,8 +875,8 @@ Bapak Suparjo
       address: 'Blok Sawah Utara, Padukuhan Kembangsari',
       contactPerson: 'Bapak Sutrisno',
       contactPhone: '0812-1111-2222',
-      latitude: -7.79401,
-      longitude: 110.16198,
+      latitude: -7.688455,
+      longitude: 110.227073,
       isActive: true,
       imageCaptions: [
         'Hamparan kebun cabai',
@@ -869,8 +893,8 @@ Bapak Suparjo
       address: 'Blok Kolam, Padukuhan Kembangsari',
       contactPerson: 'Bapak Wagiman',
       contactPhone: '0813-3333-4444',
-      latitude: -7.79734,
-      longitude: 110.16522,
+      latitude: -7.691785,
+      longitude: 110.230313,
       isActive: true,
       imageCaptions: ['Kolam bioflok terpal', 'Proses panen lele'],
     },
@@ -883,8 +907,8 @@ Bapak Suparjo
       address: 'Padukuhan Kembangsari RT 03',
       contactPerson: 'Ibu Painem',
       contactPhone: '0857-5555-6666',
-      latitude: -7.79663,
-      longitude: 110.16428,
+      latitude: -7.691075,
+      longitude: 110.229373,
       isActive: true,
       imageCaptions: [
         'Pengrajin menganyam besek',
@@ -901,8 +925,8 @@ Bapak Suparjo
       address: 'Lereng Bukit, Padukuhan Kembangsari',
       contactPerson: 'Karang Taruna Kembangsari',
       contactPhone: '0895-7777-8888',
-      latitude: -7.79231,
-      longitude: 110.16087,
+      latitude: -7.686755,
+      longitude: 110.225963,
       isActive: true,
       imageCaptions: [
         'Panorama matahari terbit',
@@ -920,8 +944,8 @@ Bapak Suparjo
       address: 'Blok Kebun Selatan, Padukuhan Kembangsari',
       contactPerson: 'Bapak Ngadiran',
       contactPhone: '0895-6789-1234',
-      latitude: -7.79712,
-      longitude: 110.16483,
+      latitude: -7.691565,
+      longitude: 110.229923,
       isActive: true,
       imageCaptions: ['Penyadapan nira', 'Pengolahan gula semut'],
     },
