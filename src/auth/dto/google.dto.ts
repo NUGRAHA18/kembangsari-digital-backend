@@ -13,24 +13,8 @@ export class GoogleAuthQueryDto {
   redirect?: string;
 }
 
-export class GoogleCallbackQueryDto {
-  @ApiPropertyOptional({ description: 'Kode otorisasi dari Google' })
-  @IsOptional()
-  @IsString()
-  code?: string;
-
-  @ApiPropertyOptional({ description: '`state` yang dikirim balik Google' })
-  @IsOptional()
-  @IsString()
-  state?: string;
-
-  @ApiPropertyOptional({
-    description: 'Terisi bila pengelola menekan "Batal" di layar Google',
-  })
-  @IsOptional()
-  @IsString()
-  error?: string;
-}
+// Callback Google sengaja tidak punya DTO — query string-nya disusun Google
+// dan berisi parameter di luar code/state/error. Lihat AuthController.
 
 export class ExchangeTicketDto {
   @ApiProperty({

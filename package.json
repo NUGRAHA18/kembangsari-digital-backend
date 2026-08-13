@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "build": "nest build",
@@ -17,6 +17,7 @@
     "start:prod": "node dist/main",
     "seed": "tsx prisma/seed.ts",
     "sweep:orphans": "tsx src/scripts/sweep-orphan-files.ts",
+    "map:fix": "tsx src/scripts/fix-map-location.ts",
     "user:set": "tsx src/scripts/set-user.ts",
     "openapi": "nest build && node dist/scripts/generate-openapi.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
