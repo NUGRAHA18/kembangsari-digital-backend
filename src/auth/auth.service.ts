@@ -51,8 +51,13 @@ export class AuthService {
   }
 
   async login(email: string, password: string) {
+    // Dinormalkan sama seperti alur Google, yang sejak awal mencari dengan
+    // `email.toLowerCase()`. Tanpa ini, pengelola yang mengetik "Admin@..."
+    // ditolak "Email atau Password salah" padahal keduanya benar — dan
+    // akun yang sama tetap bisa masuk lewat Google, yang membuat gejalanya
+    // terlihat seperti kerusakan pada login biasa.
     const user = await this.prisma.user.findUnique({
-      where: { email },
+      where: { email: email.trim().toLowerCase() },
     });
 
     if (!user) throw new UnauthorizedException('Email atau Password salah');
