@@ -19,6 +19,7 @@ import { PotentialModule } from './modules/potential/potential.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { KknModule } from './modules/kkn/kkn.module';
 import { UploadModule } from './modules/upload/upload.module';
+import { UserModule } from './modules/user/user.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { UploadModule } from './modules/upload/upload.module';
     SettingsModule,
     KknModule,
     UploadModule,
+    UserModule,
   ],
   providers: [
     {

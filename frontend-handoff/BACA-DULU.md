@@ -4,11 +4,12 @@ Salin **seluruh isi folder ini** ke root repository frontend:
 
 ```
 kembangsari-digital-frontend/
-├── CLAUDE.md            ← dimuat otomatis oleh Claude Code tiap sesi
-├── FRONTEND_GUIDE.md    ← panduan lengkap, dirujuk dari CLAUDE.md
-├── openapi.json         ← kontrak API, tidak perlu backend hidup
+├── CLAUDE.md                     ← dimuat otomatis oleh Claude Code tiap sesi
+├── FRONTEND_GUIDE.md             ← panduan lengkap, dirujuk dari CLAUDE.md
+├── FITUR-KELOLA-PENGELOLA.md     ← lima endpoint /user, halaman kelola admin
+├── openapi.json                  ← kontrak API, tidak perlu backend hidup
 └── types/
-    └── api.ts           ← tipe TypeScript semua model
+    └── api.ts                    ← tipe TypeScript semua model
 ```
 
 Jangan salin berkas `BACA-DULU.md` ini.
