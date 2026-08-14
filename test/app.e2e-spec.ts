@@ -200,6 +200,34 @@ describe('API (e2e)', () => {
           .set('Authorization', `Bearer ${editorToken}`)
           .expect(200);
       });
+
+      /**
+       * Pengelolaan pengelola adalah endpoint paling berbahaya di API ini:
+       * lolosnya EDITOR ke sini berarti ia bisa mengangkat dirinya menjadi
+       * ADMIN. Dua-duanya diuji — daftar maupun pembuatan.
+       */
+      it('ditolak 403 saat melihat daftar pengelola', () => {
+        return request(app.getHttpServer())
+          .get('/api/v1/user')
+          .set('Authorization', `Bearer ${editorToken}`)
+          .expect(403);
+      });
+
+      it('ditolak 403 saat menambah pengelola', () => {
+        return request(app.getHttpServer())
+          .post('/api/v1/user')
+          .set('Authorization', `Bearer ${editorToken}`)
+          .send({
+            email: 'seharusnya-tidak-pernah-dibuat@kembangsari.test',
+            name: 'Percobaan EDITOR',
+            role: 'ADMIN',
+          })
+          .expect(403);
+      });
+    });
+
+    it('daftar pengelola tanpa token menjawab 401', () => {
+      return request(app.getHttpServer()).get('/api/v1/user').expect(401);
     });
   });
 });
