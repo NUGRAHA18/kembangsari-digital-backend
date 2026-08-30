@@ -82,6 +82,21 @@ final. Mengubahnya memicu redeploy otomatis.
 Karena database Supabase sudah punya migrasi terpasang, langkah ini tidak
 mengubah apa pun — ia hanya memastikan skema selaras.
 
+⚠️ **Migrasi `20260819000000_drop_house_and_add_marker_icon` menghapus data,
+bukan hanya struktur.** Ia men-drop tabel `House`, `Family`, dan `Resident`
+beserta seluruh isinya — pendataan rumah warga per rumah dibatalkan atas
+pertimbangan privasi. Tidak ada jalan kembali lewat migrasi balik; kalau isi
+tabel itu masih ingin disimpan di luar sistem, ambil cadangannya dari
+Supabase **sebelum** deploy yang membawa migrasi ini.
+
+Foto rumah di bucket tidak ikut terhapus oleh migrasi. Setelah deploy,
+jalankan penyapuan dari mesin lokal:
+
+```bash
+npm run sweep:orphans              # laporan dulu, baca daftarnya
+npm run sweep:orphans -- --delete  # baru hapus
+```
+
 **Seed tidak perlu dijalankan.** Database Supabase sudah berisi data hasil
 seed, termasuk user admin. Biarkan `RUN_SEED=false`.
 

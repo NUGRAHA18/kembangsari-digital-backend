@@ -71,8 +71,8 @@ const { data, meta } = await res.json();   // data adalah array
 ```
 GET /maps/marker/active            GET /profile
 GET /maps/category                 GET /settings
-GET /news/category/all             GET /umkm/image/umkm/:id
-                                   GET /potential/image/potential/:id
+GET /maps/icon                     GET /umkm/image/umkm/:id
+GET /news/category/all             GET /potential/image/potential/:id
 ```
 
 `/maps/marker/active` sengaja tidak dipaginasi karena peta harus menggambar semua pin sekaligus.
@@ -91,7 +91,7 @@ Penghapusan berkas **bukan tugas frontend**. Backend membuang objek di bucket be
 
 ### 5. Saringan status ada di daftar bertoken
 
-Endpoint list bertoken menerima saringan status: `?published=` untuk `/news` dan `/monography`, `?isActive=` untuk `/announcement`, `/umkm`, `/potential`, `/kkn/program`, dan `/maps/marker`. Tidak dikirim berarti "semua".
+Endpoint list bertoken menerima saringan status: `?published=` untuk `/news` dan `/monography`, `?isActive=` untuk `/announcement`, `/umkm`, `/potential`, dan `/maps/marker`. Tidak dikirim berarti "semua".
 
 Untuk angka semacam "berapa berita yang masih draf", kirim saringannya lalu baca `meta.total` — jangan mengunduh seluruh data untuk menghitung sendiri:
 
@@ -101,7 +101,7 @@ const { meta } = await res.json();
 const jumlahDraf = meta.total;
 ```
 
-`/maps/marker` juga menerima `?categoryId=` dan `/kkn/program` menerima `?subProgram=`, sehingga saringan kategori bisa digabung dengan saringan status. Endpoint terpisah `/maps/marker/category/:id` dan `/kkn/program/sub/:sub` masih ada, tapi tidak lagi dibutuhkan dashboard.
+`/maps/marker` juga menerima `?categoryId=`, sehingga saringan kategori bisa digabung dengan saringan status. Endpoint terpisah `/maps/marker/category/:id` masih ada, tapi tidak lagi dibutuhkan dashboard.
 
 Saringan status **hanya** ada di daftar bertoken. Mengirimnya ke endpoint publik pasangannya (`/news/published`, `/umkm/active`, …) dijawab `400`.
 
@@ -111,7 +111,27 @@ Untuk gambar UMKM dan potensi, `isPrimary` diurus backend dalam satu transaksi: 
 
 Jangan menambal ini dari frontend dengan rentetan permintaan berurutan — cukup satu permintaan.
 
-### 7. Ada dua peran, dan EDITOR tidak boleh menghapus
+### 7. Program KKN sudah tidak ada
+
+Endpoint `/kkn/*` dihapus (404), tabel `KKNProgram`/`KKNActivity` di-drop beserta isinya, dan `kkn` bukan lagi folder unggahan yang sah. Dokumentasi kegiatan mahasiswa tayang lewat **Berita** dan **Galeri** — jangan membuat halaman atau tipe yang mengandaikan modul KKN, dan jangan meminta backend menghidupkannya kembali.
+
+### 8. Peta adalah peta titik penting, bukan peta rumah warga
+
+Peta digital menampilkan **titik yang layak jadi informasi publik**: rumah dukuh, rumah RT/RW (sebagai alamat layanan), UMKM, gang/jalan, poskamling, sekolah, tempat ibadah, makam pahlawan, fasilitas umum.
+
+Rumah warga per rumah beserta penghuninya **tidak ada** di API ini. Endpoint `/house` dan tabel House/Family/Resident sudah dihapus atas pertimbangan privasi — backend tidak menyimpan nama, tahun lahir, jenis kelamin, hubungan keluarga, maupun nomor Kartu Keluarga siapa pun. Jangan membuat halaman atau tipe yang mengandaikannya, dan jangan meminta backend menambahkannya kembali.
+
+Dua hal yang mudah salah:
+
+**Ikon.** `GET /maps/icon` adalah katalog ikon yang sah (nama Material Symbols, sudah dikelompokkan untuk pemilih ikon). Nilai `icon` di luar katalog dijawab `400`. Saat menggambar pin:
+
+```ts
+const ikon = marker.icon ?? marker.category?.icon ?? 'place';
+```
+
+**Detail titik dibuka di dalam jendela peta**, bukan di halaman terpisah — popup di desktop, bottom sheet di ponsel. `GET /maps/marker/active` sudah membawa deskripsi, alamat, telepon, foto, ikon, dan `category` lengkap untuk setiap titik, jadi klik pin **tidak** boleh memicu `GET /maps/marker/:id`.
+
+### 9. Ada dua peran, dan EDITOR tidak boleh menghapus
 
 Respons login mengembalikan `user.role`, bernilai `'ADMIN'` atau `'EDITOR'`.
 
@@ -135,6 +155,8 @@ menolak sendiri kalau tombolnya ditembus.
 
 | Berkas | Isi |
 |--------|-----|
+| `PERUBAHAN-PETA-FRONTEND.md` | **Baca lebih dulu.** Daftar kerja penyesuaian peta digital: 18 berkas rumah warga yang harus dihapus, layer rumah di komponen peta, pemilih ikon baru |
+| `PERUBAHAN-HAPUS-KKN-FRONTEND.md` | **Baca sesudahnya.** Daftar kerja penghapusan Program KKN: 16 berkas yang dihapus, 13 berkas yang perlu disunting |
 | `FRONTEND_GUIDE.md` | Panduan lengkap: kontrak API, resep komponen per halaman, detail pedoman mobile-first |
 | `types/api.ts` | Tipe TypeScript semua model — **pakai ini, jangan tulis ulang atau menebak nama field** |
 | `openapi.json` | Kontrak API lengkap, bisa dibaca tanpa menjalankan backend |

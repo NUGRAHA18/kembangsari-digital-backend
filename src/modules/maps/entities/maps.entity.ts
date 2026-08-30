@@ -1,4 +1,30 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { MAP_ICON_NAMES } from '../map-icons';
+
+export class MapIconEntity {
+  @ApiProperty({
+    description: 'Nama ikon Material Symbols, nilai yang dikirim balik ke API',
+    example: 'mosque',
+  })
+  name: string;
+
+  @ApiProperty({
+    description: 'Nama yang ditampilkan di pemilih ikon dashboard',
+    example: 'Masjid / Mushola',
+  })
+  label: string;
+}
+
+export class MapIconGroupEntity {
+  @ApiProperty({
+    description: 'Judul kelompok, dipakai sebagai sekat di pemilih ikon',
+    example: 'Ibadah',
+  })
+  group: string;
+
+  @ApiProperty({ type: [MapIconEntity] })
+  icons: MapIconEntity[];
+}
 
 export class MapCategoryCountEntity {
   @ApiProperty({
@@ -19,9 +45,11 @@ export class MapCategoryEntity {
   slug: string;
 
   @ApiPropertyOptional({
-    description: 'Nama ikon yang dipakai frontend untuk menggambar pin',
+    description:
+      'Ikon bawaan seluruh titik di kategori ini, salah satu nama dari GET /maps/icon',
     nullable: true,
-    example: 'masjid',
+    enum: MAP_ICON_NAMES,
+    example: 'mosque',
   })
   icon: string | null;
 
@@ -69,6 +97,15 @@ export class MapMarkerEntity {
     description: 'URL publik foto lokasi di bucket penyimpanan',
   })
   image: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Ikon khusus titik ini. null berarti titik memakai `category.icon`; bila keduanya null, gambarkan ikon "place".',
+    nullable: true,
+    enum: MAP_ICON_NAMES,
+    example: 'signpost',
+  })
+  icon: string | null;
 
   @ApiProperty({
     description: 'false berarti pin tidak digambar di peta publik',

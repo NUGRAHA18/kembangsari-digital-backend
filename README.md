@@ -107,7 +107,6 @@ src/
 │   ├── gallery/       # album + item galeri
 │   ├── umkm/          # UMKM + gambar
 │   ├── potential/     # potensi padukuhan + gambar
-│   ├── kkn/           # program KKN + kegiatan
 │   ├── settings/      # pengaturan situs (key-value)
 │   └── upload/        # unggah gambar ke Supabase Storage
 ├── prisma/            # koneksi database

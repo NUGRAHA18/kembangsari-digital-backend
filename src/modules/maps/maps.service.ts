@@ -12,6 +12,7 @@ import { CreateMapCategoryDto } from './dto/create-map-category.dto';
 import { UpdateMapCategoryDto } from './dto/update-map-category.dto';
 import { CreateMarkerDto } from './dto/create-marker.dto';
 import { UpdateMarkerDto } from './dto/update-marker.dto';
+import { MAP_ICON_GROUPS } from './map-icons';
 
 @Injectable()
 export class MapsService {
@@ -19,6 +20,13 @@ export class MapsService {
     private prisma: PrismaService,
     private upload: UploadService,
   ) {}
+
+  // ==================== IKON ====================
+
+  /** Katalog statis, tidak menyentuh database. */
+  findAllIcons() {
+    return MAP_ICON_GROUPS;
+  }
 
   // ==================== CATEGORY ====================
 
@@ -126,11 +134,17 @@ export class MapsService {
   /**
    * Sengaja TIDAK dipaginasi: peta di frontend harus menggambar
    * seluruh pin sekaligus, bukan 10 pin per halaman.
+   *
+   * Kategorinya ikut disertakan, dan itu bukan kemewahan: panel detail
+   * dibuka di dalam jendela peta saat pin diklik, jadi seluruh isi panel
+   * harus sudah ada di tangan frontend sebelum kliknya terjadi. Satu
+   * permintaan tambahan per pin berarti panel yang berkedip menunggu.
    */
   async findActiveMarkers() {
     return this.prisma.mapMarker.findMany({
       where: { isActive: true },
       include: { category: true },
+      orderBy: { name: 'asc' },
     });
   }
 

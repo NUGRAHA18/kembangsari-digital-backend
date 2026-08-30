@@ -61,24 +61,6 @@ enum Religion {
   LAINNYA
 }
 
-enum MarkerCategory {
-  RUMAH_DUKUH
-  RUMAH_RT
-  RUMAH_RW
-  POSYANDU
-  POSKAMLING
-  MASJID_MUSHOLA
-  GEREJA
-  PUSTU_PUSKESMAS
-  SEKOLAH
-  BALAI_PADUKUHAN
-  LAPANGAN
-  MAKAM
-  UMKM
-  FASILITAS_UMUM
-  LAINNYA
-}
-
 enum PotentialCategory {
   PERTANIAN
   PETERNAKAN
@@ -93,25 +75,6 @@ enum PotentialCategory {
 enum GalleryType {
   FOTO
   VIDEO
-}
-
-enum KKNSubProgram {
-  RUMAH_BELAJAR
-  PEKARANGAN_PRODUKTIF
-  PENGELOLAAN_SAMPAH
-  PENERANGAN_JALAN
-}
-
-enum FamilyRelation {
-  KEPALA_KELUARGA
-  ISTRI
-  SUAMI
-  ANAK
-  MENANTU
-  CUCU
-  ORANG_TUA
-  FAMILI_LAIN
-  LAINNYA
 }
 
 // ============================================
@@ -277,11 +240,22 @@ model PopulationStat {
 }
 
 // ---------- PETA DIGITAL ----------
+//
+// Peta ini adalah peta titik penting — rumah dukuh, rumah RT/RW, UMKM, gang,
+// makam, fasilitas umum — BUKAN peta persebaran rumah warga. Rumah perorangan
+// beserta penghuninya pernah ada di sini (model House/Family/Resident) dan
+// sudah dihapus atas pertimbangan privasi; jangan dihidupkan kembali.
+
+/// Kategori menentukan ikon bawaan sebuah titik. Penanda boleh menimpanya
+/// sendiri lewat `MapMarker.icon` bila ada titik yang lebih tepat digambar
+/// dengan ikon lain — misalnya kategori "Fasilitas Umum" yang isinya bisa
+/// pos ronda, sumur, maupun tandon air.
 model MapCategory {
   id      String      @id @default(cuid())
   name    String      @unique
   slug    String      @unique
-  icon    String? // Nama icon
+  /// Nama ikon dari katalog di src/modules/maps/map-icons.ts.
+  icon    String?
   markers MapMarker[]
 
   createdAt DateTime @default(now())
@@ -297,6 +271,9 @@ model MapMarker {
   address     String?
   phone       String?
   image       String?
+  /// Ikon khusus titik ini, dari katalog yang sama dengan MapCategory.icon.
+  /// Kosong berarti ikut ikon kategorinya.
+  icon        String?
   isActive    Boolean @default(true)
 
   categoryId String
@@ -304,74 +281,9 @@ model MapMarker {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
 
-// ---------- RUMAH WARGA ----------
-model House {
-  id             String    @id @default(cuid())
-  slug           String    @unique
-  label          String
-  /// Teks, bukan angka: ada RT "6A" di beberapa padukuhan.
-  rt             String
-  rw             String
-  latitude       Float
-  longitude      Float
-  address        String?
-  photo          String?
-  note           String?
-  /// Kapan datanya terakhir dicek pendata, BUKAN kapan barisnya tersentuh.
-  /// `updatedAt` ikut berubah saat salah ketik dibetulkan, dan itu bukan
-  /// yang dimaksud "data diverifikasi 3 Agustus 2026".
-  dataVerifiedAt DateTime?
-  isActive       Boolean   @default(true)
-
-  families Family[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Peta menyaring per RT/RW dan hanya menggambar rumah yang aktif.
-  @@index([rw, rt])
+  // Peta publik hanya menggambar titik yang aktif.
   @@index([isActive])
-}
-
-model Family {
-  id       String  @id @default(cuid())
-  /// Nomor Kartu Keluarga, boleh kosong — pendata tidak selalu memegangnya.
-  kkNumber String?
-  /// Urutan tampil: "KK 1", "KK 2".
-  order    Int     @default(0)
-
-  houseId String
-  house   House  @relation(fields: [houseId], references: [id], onDelete: Cascade)
-
-  residents Resident[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([houseId])
-}
-
-model Resident {
-  id        String         @id @default(cuid())
-  name      String
-  /// TAHUN lahir, bukan tanggal, dan bukan umur.
-  /// Pendata di lapangan hampir selalu tahu "44 tahun", jarang tahu tanggal
-  /// persisnya. Menyimpan umur sebagai angka membuat seluruh data salah
-  /// setahun kemudian; tahun lahir tidak pernah basi.
-  birthYear Int?
-  gender    Gender?
-  relation  FamilyRelation
-  order     Int            @default(0)
-
-  familyId String
-  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([familyId])
 }
 
 // ---------- GALERI ----------
@@ -464,36 +376,6 @@ model PotentialImage {
 
   potentialId String
   potential   Potential @relation(fields: [potentialId], references: [id])
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-// ---------- PROGRAM KKN ----------
-model KKNProgram {
-  id          String        @id @default(cuid())
-  subProgram  KKNSubProgram @default(RUMAH_BELAJAR)
-  title       String
-  slug        String        @unique
-  description String        @db.Text
-  thumbnail   String?
-  content     String        @db.Text
-  isActive    Boolean       @default(true)
-  activities  KKNActivity[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model KKNActivity {
-  id          String    @id @default(cuid())
-  title       String
-  description String?
-  date        DateTime?
-  image       String?
-
-  programId String
-  program   KKNProgram @relation(fields: [programId], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

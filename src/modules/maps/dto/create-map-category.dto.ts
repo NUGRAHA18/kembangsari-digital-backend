@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { MAP_ICON_NAMES } from '../map-icons';
 
 export class CreateMapCategoryDto {
   @ApiProperty({
@@ -19,11 +20,16 @@ export class CreateMapCategoryDto {
   slug!: string;
 
   @ApiPropertyOptional({
-    description: 'Nama ikon yang dipakai frontend untuk menggambar pin',
+    description:
+      'Ikon bawaan untuk seluruh titik di kategori ini. Harus salah satu nama dari GET /maps/icon — nama di luar katalog dijawab 400 supaya tidak ada pin yang tergambar kosong.',
     nullable: true,
-    example: 'masjid',
+    enum: MAP_ICON_NAMES,
+    example: 'mosque',
   })
   @IsString()
+  @IsIn(MAP_ICON_NAMES, {
+    message: 'icon tidak dikenal. Ambil daftarnya dari GET /maps/icon.',
+  })
   @IsOptional()
   icon?: string;
 }

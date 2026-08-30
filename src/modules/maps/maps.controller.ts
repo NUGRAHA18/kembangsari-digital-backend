@@ -28,12 +28,29 @@ import { CreateMapCategoryDto } from './dto/create-map-category.dto';
 import { UpdateMapCategoryDto } from './dto/update-map-category.dto';
 import { CreateMarkerDto } from './dto/create-marker.dto';
 import { UpdateMarkerDto } from './dto/update-marker.dto';
-import { MapCategoryEntity, MapMarkerEntity } from './entities/maps.entity';
+import {
+  MapCategoryEntity,
+  MapIconGroupEntity,
+  MapMarkerEntity,
+} from './entities/maps.entity';
 
 @ApiTags('Maps')
 @Controller('maps')
 export class MapsController {
   constructor(private readonly mapsService: MapsService) {}
+
+  // ==================== IKON ====================
+
+  @Get('icon')
+  @ApiOperation({
+    summary: 'Katalog ikon yang boleh dipakai kategori dan titik peta',
+    description:
+      'Array kelompok ikon, siap dipakai sebagai pemilih ikon bersekat di dashboard. `name` adalah nilai yang dikirim balik pada field `icon`; nama di luar katalog ini dijawab 400. Isinya statis — boleh di-cache frontend selama satu sesi.',
+  })
+  @ApiOkResponse({ type: [MapIconGroupEntity] })
+  findAllIcons() {
+    return this.mapsService.findAllIcons();
+  }
 
   // ==================== CATEGORY ====================
 
@@ -112,7 +129,8 @@ export class MapsController {
   @Get('marker/active')
   @ApiOperation({
     summary: 'Seluruh marker aktif untuk digambar di peta publik',
-    description: 'Sengaja tidak dipaginasi — peta butuh semua pin sekaligus.',
+    description:
+      'Sengaja tidak dipaginasi — peta butuh semua pin sekaligus. Setiap titik sudah membawa deskripsi, alamat, telepon, foto, ikon, dan kategorinya, jadi panel detail bisa dibuka di dalam jendela peta begitu pin diklik tanpa permintaan susulan. Ikon yang digambar: `icon` titik, jatuh ke `category.icon`, lalu ke `place` bila keduanya kosong.',
   })
   @ApiOkResponse({ type: [MapMarkerEntity] })
   findActiveMarkers() {

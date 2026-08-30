@@ -1,11 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
 } from 'class-validator';
+import { MAP_ICON_NAMES } from '../map-icons';
 
 export class CreateMarkerDto {
   @ApiProperty({ description: 'Nama lokasi', example: 'Masjid Al-Ikhlas' })
@@ -63,6 +65,20 @@ export class CreateMarkerDto {
   @IsString()
   @IsOptional()
   image?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Ikon khusus titik ini, salah satu nama dari GET /maps/icon. Tidak dikirim berarti titik memakai ikon kategorinya — kirim hanya bila ada titik yang lebih tepat digambar dengan ikon lain daripada ikon bawaan kategorinya.',
+    nullable: true,
+    enum: MAP_ICON_NAMES,
+    example: 'signpost',
+  })
+  @IsString()
+  @IsIn(MAP_ICON_NAMES, {
+    message: 'icon tidak dikenal. Ambil daftarnya dari GET /maps/icon.',
+  })
+  @IsOptional()
+  icon?: string;
 
   @ApiPropertyOptional({
     description: 'false menyembunyikan pin dari peta publik. Bawaan: true.',

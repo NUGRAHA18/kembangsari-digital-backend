@@ -105,10 +105,17 @@ function toObjectPath(value: string | null | undefined): string | null {
  * Seluruh kolom yang pernah menyimpan URL berkas. Kalau nanti ada model baru
  * yang menyimpan gambar, tambahkan di sini — kalau terlewat, berkasnya akan
  * dianggap yatim dan ikut terhapus.
+ *
+ * Dua folder sudah tidak punya perujuk sama sekali: `rumah/` sejak model
+ * House dihapus (migrasi 20260819000000) dan `kkn/` sejak KKNProgram dan
+ * KKNActivity dihapus (migrasi 20260829000000). Penyapuan inilah yang
+ * membuang isinya dari bucket — jalankan `npm run sweep:orphans -- --delete`
+ * setelah kedua migrasi itu dijalankan; tanpa itu fotonya tetap tinggal di
+ * bucket meski barisnya sudah lenyap.
  */
 async function collectReferencedPaths(): Promise<Set<string>> {
   // Sengaja dijalankan berurutan, bukan lewat Promise.all. Menembakkan
-  // sebelas kueri sekaligus membuat Prisma membuka lebih banyak koneksi
+  // sembilan kueri sekaligus membuat Prisma membuka lebih banyak koneksi
   // daripada jatah connection pooler Supabase pada paket gratis, dan
   // sebagiannya ditolak dengan "Can't reach database server" — kegagalan
   // yang terlihat seperti database mati padahal hanya kehabisan koneksi.
@@ -145,14 +152,6 @@ async function collectReferencedPaths(): Promise<Set<string>> {
     async () =>
       (await prisma.potentialImage.findMany({ select: { url: true } })).map(
         (r) => r.url,
-      ),
-    async () =>
-      (await prisma.kKNProgram.findMany({ select: { thumbnail: true } })).map(
-        (r) => r.thumbnail,
-      ),
-    async () =>
-      (await prisma.kKNActivity.findMany({ select: { image: true } })).map(
-        (r) => r.image,
       ),
     // Setting.value bisa berisi URL logo, favicon, atau banner.
     async () =>

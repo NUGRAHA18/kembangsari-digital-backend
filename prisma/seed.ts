@@ -1,7 +1,6 @@
 import {
   PrismaClient,
   PotentialCategory,
-  KKNSubProgram,
   GalleryType,
   type Category,
   type MapCategory,
@@ -440,17 +439,31 @@ Bapak Suparjo
   }
 
   // ==================== MAP CATEGORIES ====================
+  /**
+   * Peta digital adalah peta titik penting, bukan peta persebaran rumah
+   * warga. "Rumah Dukuh" dan "Rumah RT/RW" ada di daftar ini sebagai alamat
+   * layanan — warga perlu tahu ke mana harus mengurus surat — bukan sebagai
+   * pintu masuk pendataan rumah per rumah.
+   *
+   * `icon` harus salah satu nama dari katalog di
+   * src/modules/maps/map-icons.ts. Nama di luar katalog ditolak API.
+   */
   const mapCategoriesData = [
     { name: 'Rumah Dukuh', slug: 'rumah-dukuh', icon: 'home' },
-    { name: 'Rumah RT', slug: 'rumah-rt', icon: 'people' },
-    { name: 'Rumah RW', slug: 'rumah-rw', icon: 'group' },
-    { name: 'Posyandu', slug: 'posyandu', icon: 'local_hospital' },
+    { name: 'Rumah RT', slug: 'rumah-rt', icon: 'holiday_village' },
+    { name: 'Rumah RW', slug: 'rumah-rw', icon: 'groups' },
+    { name: 'Posyandu', slug: 'posyandu', icon: 'vaccines' },
+    { name: 'Fasilitas Kesehatan', slug: 'kesehatan', icon: 'local_hospital' },
     { name: 'Masjid / Mushola', slug: 'masjid-mushola', icon: 'mosque' },
     { name: 'Balai Padukuhan', slug: 'balai-padukuhan', icon: 'meeting_room' },
+    { name: 'Poskamling', slug: 'poskamling', icon: 'security' },
     { name: 'Lapangan', slug: 'lapangan', icon: 'sports_soccer' },
     { name: 'Sekolah', slug: 'sekolah', icon: 'school' },
     { name: 'Makam', slug: 'makam', icon: 'landscape' },
+    { name: 'Makam Pahlawan', slug: 'makam-pahlawan', icon: 'military_tech' },
+    { name: 'Gang / Jalan', slug: 'gang-jalan', icon: 'signpost' },
     { name: 'UMKM', slug: 'umkm', icon: 'storefront' },
+    { name: 'Fasilitas Umum', slug: 'fasilitas-umum', icon: 'place' },
   ];
 
   const mapCategories: MapCategory[] = [];
@@ -554,9 +567,41 @@ Bapak Suparjo
           isActive: true,
           categoryId: categoryBySlug('umkm'),
         },
+        {
+          name: 'Gang Melati',
+          description:
+            'Gang penghubung Jalan Kembangsari dengan permukiman RT 03.',
+          latitude: -7.690135,
+          longitude: 110.229413,
+          address: 'RT 03 / RW 01',
+          isActive: true,
+          categoryId: categoryBySlug('gang-jalan'),
+        },
+        {
+          name: 'Poskamling RT 02',
+          description: 'Pos ronda warga RT 02, aktif setiap malam.',
+          latitude: -7.690585,
+          longitude: 110.228273,
+          address: 'Jalan Kembangsari RT 02',
+          isActive: true,
+          categoryId: categoryBySlug('poskamling'),
+        },
+        {
+          // Contoh ikon per titik: kategorinya "Fasilitas Umum" dengan ikon
+          // bawaan 'place', tetapi titik ini lebih terbaca sebagai bank sampah.
+          name: 'Bank Sampah Kembangsari',
+          description:
+            'Penukaran sampah anorganik terpilah, buka setiap Sabtu pagi.',
+          latitude: -7.689955,
+          longitude: 110.228953,
+          address: 'Halaman Balai Padukuhan',
+          icon: 'delete',
+          isActive: true,
+          categoryId: categoryBySlug('fasilitas-umum'),
+        },
       ],
     });
-    console.log('✓ 8 penanda peta');
+    console.log('✓ 11 penanda peta');
   }
 
   // ==================== POPULATION STATS ====================
@@ -983,173 +1028,6 @@ Bapak Suparjo
   }
   console.log(
     `✓ ${potentialData.length} potensi berisi ${potentialImageCount} foto`,
-  );
-
-  // ==================== KKN ====================
-  const kknProgramsData = [
-    {
-      subProgram: KKNSubProgram.RUMAH_BELAJAR,
-      title: 'Rumah Belajar Kembangsari',
-      slug: 'rumah-belajar-kembangsari',
-      description:
-        'Bimbingan belajar gratis untuk anak SD dan SMP setiap Selasa dan Kamis sore.',
-      content: `# Rumah Belajar Kembangsari
-
-Program ini menyediakan pendampingan belajar gratis bagi anak-anak Padukuhan Kembangsari.
-
-## Jadwal
-- Selasa & Kamis, pukul 15.30-17.00 WIB
-- Bertempat di Balai Padukuhan
-
-## Mata Pelajaran
-Matematika, Bahasa Indonesia, Bahasa Inggris, dan IPA.`,
-      isActive: true,
-      activities: [
-        {
-          title: 'Pembukaan Rumah Belajar',
-          description:
-            'Peresmian program bersama perangkat padukuhan dan orang tua siswa.',
-          dayOffset: -45,
-        },
-        {
-          title: 'Kelas Matematika Dasar',
-          description:
-            'Pendampingan materi perkalian dan pembagian untuk kelas 3-4 SD.',
-          dayOffset: -38,
-        },
-        {
-          title: 'Lomba Cerdas Cermat Antar-RT',
-          description: 'Kompetisi ringan untuk mengukur perkembangan peserta.',
-          dayOffset: -20,
-        },
-      ],
-    },
-    {
-      subProgram: KKNSubProgram.PEKARANGAN_PRODUKTIF,
-      title: 'Pekarangan Produktif',
-      slug: 'pekarangan-produktif',
-      description:
-        'Pemanfaatan lahan pekarangan rumah untuk tanaman pangan dan obat keluarga.',
-      content: `# Pekarangan Produktif
-
-Program ini mendorong warga memanfaatkan pekarangan rumah untuk menanam sayuran dan tanaman obat.
-
-## Kegiatan Utama
-1. Pembagian bibit sayuran
-2. Pelatihan pembuatan pupuk kompos
-3. Pendampingan perawatan tanaman`,
-      isActive: true,
-      activities: [
-        {
-          title: 'Pembagian Bibit Sayuran',
-          description:
-            'Distribusi bibit cabai, terong, dan tomat kepada 60 keluarga.',
-          dayOffset: -40,
-        },
-        {
-          title: 'Pelatihan Pembuatan Kompos',
-          description:
-            'Praktik mengolah sampah organik rumah tangga menjadi kompos.',
-          dayOffset: -25,
-        },
-      ],
-    },
-    {
-      subProgram: KKNSubProgram.PENGELOLAAN_SAMPAH,
-      title: 'Pengelolaan Sampah Mandiri',
-      slug: 'pengelolaan-sampah-mandiri',
-      description:
-        'Pemilahan sampah dari rumah tangga dan pendirian Bank Sampah Kembangsari.',
-      content: `# Pengelolaan Sampah Mandiri
-
-Program ini mengajak warga memilah sampah sejak dari rumah dan mengelolanya melalui bank sampah.
-
-## Tahapan
-1. Sosialisasi pemilahan sampah
-2. Pengadaan tempat sampah terpilah
-3. Pendirian dan operasional bank sampah`,
-      isActive: true,
-      activities: [
-        {
-          title: 'Sosialisasi Pemilahan Sampah',
-          description: 'Penyuluhan kepada warga di empat RT.',
-          dayOffset: -35,
-        },
-        {
-          title: 'Peresmian Bank Sampah',
-          description: 'Bank Sampah Kembangsari mulai beroperasi setiap Sabtu.',
-          dayOffset: -15,
-        },
-        {
-          title: 'Pelatihan Kader Bank Sampah',
-          description: 'Pembekalan pencatatan dan penimbangan untuk kader.',
-          dayOffset: -8,
-        },
-      ],
-    },
-    {
-      subProgram: KKNSubProgram.PENERANGAN_JALAN,
-      title: 'Penerangan Jalan Utama',
-      slug: 'penerangan-jalan-utama',
-      description:
-        'Pemasangan lampu penerangan jalan tenaga surya di titik-titik rawan gelap.',
-      content: `# Penerangan Jalan Utama
-
-Program pemasangan lampu penerangan jalan bertenaga surya untuk meningkatkan keamanan warga pada malam hari.
-
-## Titik Pemasangan
-- Simpang jalan RT 01
-- Ruas jalan menuju makam
-- Depan Balai Padukuhan`,
-      isActive: true,
-      activities: [
-        {
-          title: 'Survei Titik Rawan Gelap',
-          description: 'Pemetaan lokasi bersama Karang Taruna.',
-          dayOffset: -30,
-        },
-        {
-          title: 'Pemasangan Lampu Tenaga Surya',
-          description: 'Pemasangan 6 unit lampu di titik prioritas.',
-          dayOffset: -12,
-        },
-      ],
-    },
-  ];
-
-  let kknActivityCount = 0;
-  for (const program of kknProgramsData) {
-    const { activities, ...programPayload } = program;
-
-    const savedProgram = await prisma.kKNProgram.upsert({
-      where: { slug: programPayload.slug },
-      update: {
-        ...programPayload,
-        thumbnail: photo(`kkn-${programPayload.slug}`),
-      },
-      create: {
-        ...programPayload,
-        thumbnail: photo(`kkn-${programPayload.slug}`),
-      },
-    });
-
-    await prisma.kKNActivity.deleteMany({
-      where: { programId: savedProgram.id },
-    });
-    await prisma.kKNActivity.createMany({
-      data: activities.map((activity, index) => ({
-        title: activity.title,
-        description: activity.description,
-        date: daysFromNow(activity.dayOffset, 9),
-        image: photo(`kkn-${programPayload.slug}-${index + 1}`),
-        programId: savedProgram.id,
-      })),
-    });
-
-    kknActivityCount += activities.length;
-  }
-  console.log(
-    `✓ ${kknProgramsData.length} program KKN berisi ${kknActivityCount} kegiatan`,
   );
 
   console.log('\n========== SEEDING SELESAI ==========');

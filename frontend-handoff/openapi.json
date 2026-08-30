@@ -399,11 +399,9 @@
                 "galeri",
                 "umkm",
                 "potensi",
-                "kkn",
                 "peta",
                 "profil",
                 "pengaturan",
-                "rumah",
                 "umum"
               ],
               "type": "string"
@@ -504,11 +502,9 @@
                 "galeri",
                 "umkm",
                 "potensi",
-                "kkn",
                 "peta",
                 "profil",
                 "pengaturan",
-                "rumah",
                 "umum"
               ],
               "type": "string"
@@ -2048,6 +2044,32 @@
         ]
       }
     },
+    "/api/v1/maps/icon": {
+      "get": {
+        "description": "Array kelompok ikon, siap dipakai sebagai pemilih ikon bersekat di dashboard. `name` adalah nilai yang dikirim balik pada field `icon`; nama di luar katalog ini dijawab 400. Isinya statis — boleh di-cache frontend selama satu sesi.",
+        "operationId": "MapsController_findAllIcons_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MapIconGroupEntity"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Katalog ikon yang boleh dipakai kategori dan titik peta",
+        "tags": [
+          "Maps"
+        ]
+      }
+    },
     "/api/v1/maps/category": {
       "post": {
         "operationId": "MapsController_createCategory_v1",
@@ -2362,7 +2384,7 @@
     },
     "/api/v1/maps/marker/active": {
       "get": {
-        "description": "Sengaja tidak dipaginasi — peta butuh semua pin sekaligus.",
+        "description": "Sengaja tidak dipaginasi — peta butuh semua pin sekaligus. Setiap titik sudah membawa deskripsi, alamat, telepon, foto, ikon, dan kategorinya, jadi panel detail bisa dibuka di dalam jendela peta begitu pin diklik tanpa permintaan susulan. Ikon yang digambar: `icon` titik, jatuh ke `category.icon`, lalu ke `place` bila keduanya kosong.",
         "operationId": "MapsController_findActiveMarkers_v1",
         "parameters": [],
         "responses": {
@@ -2584,615 +2606,6 @@
         "summary": "Hapus marker",
         "tags": [
           "Maps"
-        ]
-      }
-    },
-    "/api/v1/house": {
-      "post": {
-        "description": "`slug` tidak dikirim — backend membuatnya dari `label`, dan menomorinya bila sudah ada rumah ber-label sama.",
-        "operationId": "HouseController_create_v1",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateHouseDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HouseEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tambah rumah warga",
-        "tags": [
-          "House"
-        ]
-      },
-      "get": {
-        "description": "Menerima ?rt=, ?rw=, ?isActive=, dan ?search=. Kata kunci dicocokkan ke label, alamat, catatan, dan nama penghuni — jadi \"cari rumah yang penghuninya bernama X\" cukup satu permintaan.",
-        "operationId": "HouseController_findAll_v1",
-        "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Halaman yang diminta, dimulai dari 1",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Jumlah data per halaman (maksimal 100)",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 10,
-              "type": "number"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Kata kunci pencarian (tidak membedakan huruf besar/kecil)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "rt",
-            "required": false,
-            "in": "query",
-            "description": "Saring berdasarkan RT",
-            "schema": {
-              "example": "06",
-              "type": "string"
-            }
-          },
-          {
-            "name": "rw",
-            "required": false,
-            "in": "query",
-            "description": "Saring berdasarkan RW",
-            "schema": {
-              "example": "03",
-              "type": "string"
-            }
-          },
-          {
-            "name": "isActive",
-            "required": false,
-            "in": "query",
-            "description": "Saring berdasarkan status tampil: true hanya yang aktif, false hanya yang disembunyikan. Tidak dikirim berarti semua.",
-            "schema": {
-              "example": true,
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/HouseEntity"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/PaginationMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Daftar rumah untuk dashboard, termasuk yang disembunyikan",
-        "tags": [
-          "House"
-        ]
-      }
-    },
-    "/api/v1/house/active": {
-      "get": {
-        "description": "Array polos, sengaja tidak dipaginasi — peta butuh semua titik sekaligus. Menerima ?rt=, ?rw=, dan ?search=. Setiap rumah membawa `_count` sehingga kartunya bisa menulis \"2 KK · 5 jiwa\" tanpa mengunduh penghuninya.",
-        "operationId": "HouseController_findActive_v1",
-        "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Halaman yang diminta, dimulai dari 1",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Jumlah data per halaman (maksimal 100)",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 10,
-              "type": "number"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Kata kunci pencarian (tidak membedakan huruf besar/kecil)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "rt",
-            "required": false,
-            "in": "query",
-            "description": "Saring berdasarkan RT",
-            "schema": {
-              "example": "06",
-              "type": "string"
-            }
-          },
-          {
-            "name": "rw",
-            "required": false,
-            "in": "query",
-            "description": "Saring berdasarkan RW",
-            "schema": {
-              "example": "03",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/HouseEntity"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Seluruh rumah aktif untuk digambar di peta publik",
-        "tags": [
-          "House"
-        ]
-      }
-    },
-    "/api/v1/house/summary": {
-      "get": {
-        "description": "Array polos untuk halaman monografi dan legenda peta. Hanya menghitung rumah yang aktif.",
-        "operationId": "HouseController_summary_v1",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/HouseSummaryEntity"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Ringkasan jumlah rumah, KK, dan jiwa per RT",
-        "tags": [
-          "House"
-        ]
-      }
-    },
-    "/api/v1/house/family": {
-      "post": {
-        "description": "`order` tidak dikirim berarti KK diletakkan di urutan terakhir rumah itu.",
-        "operationId": "HouseController_createFamily_v1",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateFamilyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FamilyEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tambah KK ke sebuah rumah",
-        "tags": [
-          "House"
-        ]
-      }
-    },
-    "/api/v1/house/family/{id}": {
-      "patch": {
-        "operationId": "HouseController_updateFamily_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateFamilyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FamilyEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ubah KK",
-        "tags": [
-          "House"
-        ]
-      },
-      "delete": {
-        "description": "Warga di dalamnya ikut terhapus dalam satu pernyataan — periksa jumlah jiwanya lebih dulu dan peringatkan pengelola.",
-        "operationId": "HouseController_removeFamily_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "KK terhapus, tidak ada isi respons."
-          },
-          "403": {
-            "description": "Token sah tapi perannya EDITOR, bukan ADMIN.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Hapus KK beserta seluruh warganya",
-        "tags": [
-          "House"
-        ]
-      }
-    },
-    "/api/v1/house/resident": {
-      "post": {
-        "description": "Menyetel `relation: KEPALA_KELUARGA` melepas penanda dari kepala keluarga lama dalam satu transaksi; yang lama menjadi LAINNYA supaya terbaca sebagai \"perlu dibetulkan pendata\". Warga pertama sebuah KK selalu menjadi kepala keluarga.",
-        "operationId": "HouseController_createResident_v1",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateResidentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResidentEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tambah warga ke sebuah KK",
-        "tags": [
-          "House"
-        ]
-      }
-    },
-    "/api/v1/house/resident/{id}": {
-      "patch": {
-        "description": "Melepas penanda kepala keluarga dari satu-satunya penghuni KK dijawab 400, bukan diterima lalu diam-diam dibatalkan.",
-        "operationId": "HouseController_updateResident_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateResidentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResidentEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ubah warga",
-        "tags": [
-          "House"
-        ]
-      },
-      "delete": {
-        "description": "Menghapus kepala keluarga mengangkat penghuni teratas berikutnya sebagai penggantinya, supaya KK tidak pernah tertinggal tanpa nama yang ditebalkan.",
-        "operationId": "HouseController_removeResident_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Warga terhapus, tidak ada isi respons."
-          },
-          "403": {
-            "description": "Token sah tapi perannya EDITOR, bukan ADMIN.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Hapus warga",
-        "tags": [
-          "House"
-        ]
-      }
-    },
-    "/api/v1/house/{idOrSlug}": {
-      "get": {
-        "description": "Menerima id maupun slug. `families[].residents[]` ikut lengkap, terurut menurut `order`. Tanpa token, rumah yang disembunyikan dijawab 404.",
-        "operationId": "HouseController_findOne_v1",
-        "parameters": [
-          {
-            "name": "idOrSlug",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HouseEntity"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Detail satu rumah beserta KK dan warganya",
-        "tags": [
-          "House"
-        ]
-      }
-    },
-    "/api/v1/house/{id}": {
-      "patch": {
-        "description": "Mengganti `photo` ikut menghapus berkas lama dari bucket penyimpanan. `slug` tidak ikut berubah walau `label` diperbaiki — tautan yang sudah beredar tetap hidup.",
-        "operationId": "HouseController_update_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateHouseDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HouseEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ubah rumah",
-        "tags": [
-          "House"
-        ]
-      },
-      "delete": {
-        "description": "Berantai ke `families` dan `residents`. Fotonya ikut dibuang dari bucket penyimpanan.",
-        "operationId": "HouseController_remove_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Rumah terhapus, tidak ada isi respons."
-          },
-          "403": {
-            "description": "Token sah tapi perannya EDITOR, bukan ADMIN.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Hapus rumah beserta seluruh KK dan warganya",
-        "tags": [
-          "House"
         ]
       }
     },
@@ -4900,668 +4313,6 @@
         "summary": "Ubah atau buat pengaturan",
         "tags": [
           "Settings"
-        ]
-      }
-    },
-    "/api/v1/kkn/program": {
-      "post": {
-        "operationId": "KknController_createProgram_v1",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateKknProgramDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KknProgramEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Buat program KKN",
-        "tags": [
-          "KKN"
-        ]
-      },
-      "get": {
-        "description": "Menerima ?subProgram= dan ?isActive=, sehingga daftar program di dashboard bisa disaring per sub-program tanpa kehilangan program yang sedang disiapkan.",
-        "operationId": "KknController_findAllPrograms_v1",
-        "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Halaman yang diminta, dimulai dari 1",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Jumlah data per halaman (maksimal 100)",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 10,
-              "type": "number"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Kata kunci pencarian (tidak membedakan huruf besar/kecil)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "subProgram",
-            "required": false,
-            "in": "query",
-            "description": "Saring berdasarkan sub-program. Menggantikan GET /kkn/program/sub/:subProgram untuk kebutuhan dashboard.",
-            "schema": {
-              "example": "RUMAH_BELAJAR",
-              "type": "string",
-              "enum": [
-                "RUMAH_BELAJAR",
-                "PEKARANGAN_PRODUKTIF",
-                "PENGELOLAAN_SAMPAH",
-                "PENERANGAN_JALAN"
-              ]
-            }
-          },
-          {
-            "name": "isActive",
-            "required": false,
-            "in": "query",
-            "description": "Saring berdasarkan status tampil: true hanya yang aktif, false hanya yang disembunyikan. Tidak dikirim berarti semua.",
-            "schema": {
-              "example": true,
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/KknProgramEntity"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/PaginationMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Daftar program KKN untuk dashboard, termasuk yang nonaktif",
-        "tags": [
-          "KKN"
-        ]
-      }
-    },
-    "/api/v1/kkn/program/active": {
-      "get": {
-        "operationId": "KknController_findActivePrograms_v1",
-        "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Halaman yang diminta, dimulai dari 1",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Jumlah data per halaman (maksimal 100)",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 10,
-              "type": "number"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Kata kunci pencarian (tidak membedakan huruf besar/kecil)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "subProgram",
-            "required": false,
-            "in": "query",
-            "description": "Saring berdasarkan sub-program. Menggantikan GET /kkn/program/sub/:subProgram untuk kebutuhan dashboard.",
-            "schema": {
-              "example": "RUMAH_BELAJAR",
-              "type": "string",
-              "enum": [
-                "RUMAH_BELAJAR",
-                "PEKARANGAN_PRODUKTIF",
-                "PENGELOLAAN_SAMPAH",
-                "PENERANGAN_JALAN"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/KknProgramEntity"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/PaginationMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Daftar program KKN aktif untuk halaman publik",
-        "tags": [
-          "KKN"
-        ]
-      }
-    },
-    "/api/v1/kkn/program/sub/{subProgram}": {
-      "get": {
-        "description": "Tanpa token hanya program aktif; dengan token seluruhnya. Untuk dashboard, GET /kkn/program?subProgram= lebih dianjurkan karena saringannya bisa digabung dengan ?isActive=.",
-        "operationId": "KknController_findProgramsBySubProgram_v1",
-        "parameters": [
-          {
-            "name": "subProgram",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Halaman yang diminta, dimulai dari 1",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Jumlah data per halaman (maksimal 100)",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 10,
-              "type": "number"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Kata kunci pencarian (tidak membedakan huruf besar/kecil)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/KknProgramEntity"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/PaginationMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Program KKN satu sub-program",
-        "tags": [
-          "KKN"
-        ]
-      }
-    },
-    "/api/v1/kkn/program/{slug}": {
-      "get": {
-        "description": "Tanpa token, program nonaktif dijawab 404.",
-        "operationId": "KknController_findProgramBySlug_v1",
-        "parameters": [
-          {
-            "name": "slug",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KknProgramDetailEntity"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Detail program KKN beserta seluruh kegiatannya",
-        "tags": [
-          "KKN"
-        ]
-      }
-    },
-    "/api/v1/kkn/program/{id}": {
-      "patch": {
-        "description": "Mengganti thumbnail ikut menghapus berkas lama dari bucket penyimpanan.",
-        "operationId": "KknController_updateProgram_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateKknProgramDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KknProgramEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ubah program KKN",
-        "tags": [
-          "KKN"
-        ]
-      },
-      "delete": {
-        "description": "Kegiatan di bawahnya ikut terhapus — periksa `_count.activities` lebih dulu dan peringatkan pengelola. Foto program dan kegiatan ikut dibuang dari bucket penyimpanan. Mengembalikan program yang dihapus.",
-        "operationId": "KknController_removeProgram_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KknProgramEntity"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Token sah tapi perannya EDITOR, bukan ADMIN.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Hapus program KKN beserta seluruh kegiatannya",
-        "tags": [
-          "KKN"
-        ]
-      }
-    },
-    "/api/v1/kkn/activity": {
-      "post": {
-        "operationId": "KknController_createActivity_v1",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateKknActivityDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KknActivityEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tambah kegiatan pada sebuah program",
-        "tags": [
-          "KKN"
-        ]
-      }
-    },
-    "/api/v1/kkn/activity/program/{programId}": {
-      "get": {
-        "operationId": "KknController_findActivitiesByProgram_v1",
-        "parameters": [
-          {
-            "name": "programId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Halaman yang diminta, dimulai dari 1",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Jumlah data per halaman (maksimal 100)",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 10,
-              "type": "number"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Kata kunci pencarian (tidak membedakan huruf besar/kecil)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/KknActivityEntity"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/PaginationMetaDto"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Daftar kegiatan milik satu program",
-        "tags": [
-          "KKN"
-        ]
-      }
-    },
-    "/api/v1/kkn/activity/{id}": {
-      "get": {
-        "operationId": "KknController_findActivityById_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KknActivityEntity"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Detail satu kegiatan",
-        "tags": [
-          "KKN"
-        ]
-      },
-      "patch": {
-        "description": "Mengganti image ikut menghapus berkas lama dari bucket penyimpanan.",
-        "operationId": "KknController_updateActivity_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateKknActivityDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KknActivityEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ubah kegiatan",
-        "tags": [
-          "KKN"
-        ]
-      },
-      "delete": {
-        "description": "Fotonya ikut dibuang dari bucket penyimpanan.",
-        "operationId": "KknController_removeActivity_v1",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/KknActivityEntity"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Token sah tapi perannya EDITOR, bukan ADMIN.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEntity"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Hapus kegiatan",
-        "tags": [
-          "KKN"
         ]
       }
     },
@@ -7324,6 +6075,45 @@
           }
         }
       },
+      "MapIconEntity": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nama ikon Material Symbols, nilai yang dikirim balik ke API",
+            "example": "mosque"
+          },
+          "label": {
+            "type": "string",
+            "description": "Nama yang ditampilkan di pemilih ikon dashboard",
+            "example": "Masjid / Mushola"
+          }
+        },
+        "required": [
+          "name",
+          "label"
+        ]
+      },
+      "MapIconGroupEntity": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "description": "Judul kelompok, dipakai sebagai sekat di pemilih ikon",
+            "example": "Ibadah"
+          },
+          "icons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapIconEntity"
+            }
+          }
+        },
+        "required": [
+          "group",
+          "icons"
+        ]
+      },
       "CreateMapCategoryDto": {
         "type": "object",
         "properties": {
@@ -7339,9 +6129,73 @@
           },
           "icon": {
             "type": "string",
-            "description": "Nama ikon yang dipakai frontend untuk menggambar pin",
+            "description": "Ikon bawaan untuk seluruh titik di kategori ini. Harus salah satu nama dari GET /maps/icon — nama di luar katalog dijawab 400 supaya tidak ada pin yang tergambar kosong.",
             "nullable": true,
-            "example": "masjid"
+            "enum": [
+              "home",
+              "holiday_village",
+              "groups",
+              "meeting_room",
+              "account_balance",
+              "gavel",
+              "campaign",
+              "mosque",
+              "church",
+              "temple_hindu",
+              "temple_buddhist",
+              "synagogue",
+              "local_hospital",
+              "vaccines",
+              "pregnant_woman",
+              "medical_services",
+              "local_pharmacy",
+              "emergency",
+              "school",
+              "child_care",
+              "menu_book",
+              "local_library",
+              "storefront",
+              "restaurant",
+              "local_cafe",
+              "bakery_dining",
+              "handyman",
+              "shopping_basket",
+              "savings",
+              "local_gas_station",
+              "agriculture",
+              "grass",
+              "forest",
+              "pets",
+              "water_drop",
+              "signpost",
+              "fork_right",
+              "add_road",
+              "directions_walk",
+              "bridge",
+              "my_location",
+              "lightbulb",
+              "security",
+              "sports_soccer",
+              "park",
+              "water_full",
+              "delete",
+              "wc",
+              "wifi",
+              "local_police",
+              "fire_truck",
+              "military_tech",
+              "landscape",
+              "monument",
+              "museum",
+              "theater_comedy",
+              "photo_camera",
+              "hiking",
+              "place",
+              "star",
+              "info",
+              "flag"
+            ],
+            "example": "mosque"
           }
         },
         "required": [
@@ -7378,10 +6232,74 @@
             "example": "tempat-ibadah"
           },
           "icon": {
-            "type": "object",
-            "description": "Nama ikon yang dipakai frontend untuk menggambar pin",
+            "type": "string",
+            "description": "Ikon bawaan seluruh titik di kategori ini, salah satu nama dari GET /maps/icon",
             "nullable": true,
-            "example": "masjid"
+            "enum": [
+              "home",
+              "holiday_village",
+              "groups",
+              "meeting_room",
+              "account_balance",
+              "gavel",
+              "campaign",
+              "mosque",
+              "church",
+              "temple_hindu",
+              "temple_buddhist",
+              "synagogue",
+              "local_hospital",
+              "vaccines",
+              "pregnant_woman",
+              "medical_services",
+              "local_pharmacy",
+              "emergency",
+              "school",
+              "child_care",
+              "menu_book",
+              "local_library",
+              "storefront",
+              "restaurant",
+              "local_cafe",
+              "bakery_dining",
+              "handyman",
+              "shopping_basket",
+              "savings",
+              "local_gas_station",
+              "agriculture",
+              "grass",
+              "forest",
+              "pets",
+              "water_drop",
+              "signpost",
+              "fork_right",
+              "add_road",
+              "directions_walk",
+              "bridge",
+              "my_location",
+              "lightbulb",
+              "security",
+              "sports_soccer",
+              "park",
+              "water_full",
+              "delete",
+              "wc",
+              "wifi",
+              "local_police",
+              "fire_truck",
+              "military_tech",
+              "landscape",
+              "monument",
+              "museum",
+              "theater_comedy",
+              "photo_camera",
+              "hiking",
+              "place",
+              "star",
+              "info",
+              "flag"
+            ],
+            "example": "mosque"
           },
           "_count": {
             "description": "Jumlah anak. Ikut terkirim pada GET /maps/category dan GET /maps/category/:id, tidak pada respons create/update.",
@@ -7423,9 +6341,73 @@
           },
           "icon": {
             "type": "string",
-            "description": "Nama ikon yang dipakai frontend untuk menggambar pin",
+            "description": "Ikon bawaan untuk seluruh titik di kategori ini. Harus salah satu nama dari GET /maps/icon — nama di luar katalog dijawab 400 supaya tidak ada pin yang tergambar kosong.",
             "nullable": true,
-            "example": "masjid"
+            "enum": [
+              "home",
+              "holiday_village",
+              "groups",
+              "meeting_room",
+              "account_balance",
+              "gavel",
+              "campaign",
+              "mosque",
+              "church",
+              "temple_hindu",
+              "temple_buddhist",
+              "synagogue",
+              "local_hospital",
+              "vaccines",
+              "pregnant_woman",
+              "medical_services",
+              "local_pharmacy",
+              "emergency",
+              "school",
+              "child_care",
+              "menu_book",
+              "local_library",
+              "storefront",
+              "restaurant",
+              "local_cafe",
+              "bakery_dining",
+              "handyman",
+              "shopping_basket",
+              "savings",
+              "local_gas_station",
+              "agriculture",
+              "grass",
+              "forest",
+              "pets",
+              "water_drop",
+              "signpost",
+              "fork_right",
+              "add_road",
+              "directions_walk",
+              "bridge",
+              "my_location",
+              "lightbulb",
+              "security",
+              "sports_soccer",
+              "park",
+              "water_full",
+              "delete",
+              "wc",
+              "wifi",
+              "local_police",
+              "fire_truck",
+              "military_tech",
+              "landscape",
+              "monument",
+              "museum",
+              "theater_comedy",
+              "photo_camera",
+              "hiking",
+              "place",
+              "star",
+              "info",
+              "flag"
+            ],
+            "example": "mosque"
           }
         }
       },
@@ -7469,6 +6451,76 @@
             "type": "string",
             "description": "URL publik foto lokasi, diambil dari respons POST /upload",
             "nullable": true
+          },
+          "icon": {
+            "type": "string",
+            "description": "Ikon khusus titik ini, salah satu nama dari GET /maps/icon. Tidak dikirim berarti titik memakai ikon kategorinya — kirim hanya bila ada titik yang lebih tepat digambar dengan ikon lain daripada ikon bawaan kategorinya.",
+            "nullable": true,
+            "enum": [
+              "home",
+              "holiday_village",
+              "groups",
+              "meeting_room",
+              "account_balance",
+              "gavel",
+              "campaign",
+              "mosque",
+              "church",
+              "temple_hindu",
+              "temple_buddhist",
+              "synagogue",
+              "local_hospital",
+              "vaccines",
+              "pregnant_woman",
+              "medical_services",
+              "local_pharmacy",
+              "emergency",
+              "school",
+              "child_care",
+              "menu_book",
+              "local_library",
+              "storefront",
+              "restaurant",
+              "local_cafe",
+              "bakery_dining",
+              "handyman",
+              "shopping_basket",
+              "savings",
+              "local_gas_station",
+              "agriculture",
+              "grass",
+              "forest",
+              "pets",
+              "water_drop",
+              "signpost",
+              "fork_right",
+              "add_road",
+              "directions_walk",
+              "bridge",
+              "my_location",
+              "lightbulb",
+              "security",
+              "sports_soccer",
+              "park",
+              "water_full",
+              "delete",
+              "wc",
+              "wifi",
+              "local_police",
+              "fire_truck",
+              "military_tech",
+              "landscape",
+              "monument",
+              "museum",
+              "theater_comedy",
+              "photo_camera",
+              "hiking",
+              "place",
+              "star",
+              "info",
+              "flag"
+            ],
+            "example": "signpost"
           },
           "isActive": {
             "type": "boolean",
@@ -7527,6 +6579,76 @@
             "type": "object",
             "nullable": true,
             "description": "URL publik foto lokasi di bucket penyimpanan"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Ikon khusus titik ini. null berarti titik memakai `category.icon`; bila keduanya null, gambarkan ikon \"place\".",
+            "nullable": true,
+            "enum": [
+              "home",
+              "holiday_village",
+              "groups",
+              "meeting_room",
+              "account_balance",
+              "gavel",
+              "campaign",
+              "mosque",
+              "church",
+              "temple_hindu",
+              "temple_buddhist",
+              "synagogue",
+              "local_hospital",
+              "vaccines",
+              "pregnant_woman",
+              "medical_services",
+              "local_pharmacy",
+              "emergency",
+              "school",
+              "child_care",
+              "menu_book",
+              "local_library",
+              "storefront",
+              "restaurant",
+              "local_cafe",
+              "bakery_dining",
+              "handyman",
+              "shopping_basket",
+              "savings",
+              "local_gas_station",
+              "agriculture",
+              "grass",
+              "forest",
+              "pets",
+              "water_drop",
+              "signpost",
+              "fork_right",
+              "add_road",
+              "directions_walk",
+              "bridge",
+              "my_location",
+              "lightbulb",
+              "security",
+              "sports_soccer",
+              "park",
+              "water_full",
+              "delete",
+              "wc",
+              "wifi",
+              "local_police",
+              "fire_truck",
+              "military_tech",
+              "landscape",
+              "monument",
+              "museum",
+              "theater_comedy",
+              "photo_camera",
+              "hiking",
+              "place",
+              "star",
+              "info",
+              "flag"
+            ],
+            "example": "signpost"
           },
           "isActive": {
             "type": "boolean",
@@ -7601,6 +6723,76 @@
             "description": "URL publik foto lokasi, diambil dari respons POST /upload",
             "nullable": true
           },
+          "icon": {
+            "type": "string",
+            "description": "Ikon khusus titik ini, salah satu nama dari GET /maps/icon. Tidak dikirim berarti titik memakai ikon kategorinya — kirim hanya bila ada titik yang lebih tepat digambar dengan ikon lain daripada ikon bawaan kategorinya.",
+            "nullable": true,
+            "enum": [
+              "home",
+              "holiday_village",
+              "groups",
+              "meeting_room",
+              "account_balance",
+              "gavel",
+              "campaign",
+              "mosque",
+              "church",
+              "temple_hindu",
+              "temple_buddhist",
+              "synagogue",
+              "local_hospital",
+              "vaccines",
+              "pregnant_woman",
+              "medical_services",
+              "local_pharmacy",
+              "emergency",
+              "school",
+              "child_care",
+              "menu_book",
+              "local_library",
+              "storefront",
+              "restaurant",
+              "local_cafe",
+              "bakery_dining",
+              "handyman",
+              "shopping_basket",
+              "savings",
+              "local_gas_station",
+              "agriculture",
+              "grass",
+              "forest",
+              "pets",
+              "water_drop",
+              "signpost",
+              "fork_right",
+              "add_road",
+              "directions_walk",
+              "bridge",
+              "my_location",
+              "lightbulb",
+              "security",
+              "sports_soccer",
+              "park",
+              "water_full",
+              "delete",
+              "wc",
+              "wifi",
+              "local_police",
+              "fire_truck",
+              "military_tech",
+              "landscape",
+              "monument",
+              "museum",
+              "theater_comedy",
+              "photo_camera",
+              "hiking",
+              "place",
+              "star",
+              "info",
+              "flag"
+            ],
+            "example": "signpost"
+          },
           "isActive": {
             "type": "boolean",
             "description": "false menyembunyikan pin dari peta publik. Bawaan: true.",
@@ -7611,541 +6803,6 @@
             "type": "string",
             "description": "id kategori peta, harus sudah ada",
             "example": "clx8f2k9a0007qw3h6b5n4m3l"
-          }
-        }
-      },
-      "CreateHouseDto": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "description": "Judul yang tampil di kartu peta. Slug dibuat backend dari nilai ini.",
-            "example": "Rumah Agung & Melia"
-          },
-          "rt": {
-            "type": "string",
-            "description": "Nomor RT sebagai teks, bukan angka — ada RT \"6A\" di beberapa padukuhan.",
-            "example": "06"
-          },
-          "rw": {
-            "type": "string",
-            "description": "Nomor RW sebagai teks",
-            "example": "03"
-          },
-          "latitude": {
-            "type": "number",
-            "description": "Lintang dalam derajat desimal",
-            "example": -7.690025
-          },
-          "longitude": {
-            "type": "number",
-            "description": "Bujur dalam derajat desimal",
-            "example": 110.228583
-          },
-          "address": {
-            "type": "string",
-            "description": "Alamat rumah",
-            "nullable": true,
-            "example": "Kembangsari RT 06 / RW 03"
-          },
-          "photo": {
-            "type": "string",
-            "description": "URL publik foto rumah, diambil dari respons POST /upload?folder=rumah",
-            "nullable": true
-          },
-          "note": {
-            "type": "string",
-            "description": "Catatan pendata",
-            "nullable": true,
-            "example": "Rumah paling ujung, sebelah pohon sawo."
-          },
-          "dataVerifiedAt": {
-            "type": "string",
-            "description": "Kapan datanya terakhir dicek pendata, format ISO 8601. Berbeda dari updatedAt, yang ikut berubah setiap kali salah ketik dibetulkan.",
-            "nullable": true,
-            "example": "2026-08-03T00:00:00.000Z"
-          },
-          "isActive": {
-            "type": "boolean",
-            "description": "false menyembunyikan rumah dari peta publik. Bawaan: true.",
-            "default": true,
-            "example": true
-          }
-        },
-        "required": [
-          "label",
-          "rt",
-          "rw",
-          "latitude",
-          "longitude"
-        ]
-      },
-      "HouseCountEntity": {
-        "type": "object",
-        "properties": {
-          "families": {
-            "type": "number",
-            "description": "Jumlah KK di rumah ini",
-            "example": 2
-          },
-          "residents": {
-            "type": "number",
-            "description": "Jumlah jiwa di rumah ini, dijumlahkan dari seluruh KK-nya",
-            "example": 5
-          }
-        },
-        "required": [
-          "families",
-          "residents"
-        ]
-      },
-      "ResidentEntity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "clx8f2k9a000jqw3h9i0j1k2l"
-          },
-          "name": {
-            "type": "string",
-            "example": "Antonius"
-          },
-          "birthYear": {
-            "type": "object",
-            "description": "TAHUN lahir, bukan umur. Umur ditampilkan frontend dengan menghitung selisihnya terhadap tahun berjalan.",
-            "nullable": true,
-            "example": 1982
-          },
-          "gender": {
-            "type": "string",
-            "enum": [
-              "LAKI_LAKI",
-              "PEREMPUAN"
-            ],
-            "nullable": true
-          },
-          "relation": {
-            "type": "string",
-            "description": "Penghuni ber-KEPALA_KELUARGA adalah yang ditebalkan di kartu rumah. Tepat satu per KK.",
-            "enum": [
-              "KEPALA_KELUARGA",
-              "ISTRI",
-              "SUAMI",
-              "ANAK",
-              "MENANTU",
-              "CUCU",
-              "ORANG_TUA",
-              "FAMILI_LAIN",
-              "LAINNYA"
-            ],
-            "example": "KEPALA_KELUARGA"
-          },
-          "order": {
-            "type": "number",
-            "description": "Urutan tampil di dalam KK",
-            "example": 0
-          },
-          "familyId": {
-            "type": "string",
-            "example": "clx8f2k9a000iqw3h5f6g7h8i"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "relation",
-          "order",
-          "familyId",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "FamilyEntity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "clx8f2k9a000iqw3h5f6g7h8i"
-          },
-          "kkNumber": {
-            "type": "object",
-            "nullable": true,
-            "example": "3403011234560001"
-          },
-          "order": {
-            "type": "number",
-            "description": "Urutan tampil di kartu rumah",
-            "example": 0
-          },
-          "houseId": {
-            "type": "string",
-            "example": "clx8f2k9a000hqw3h2b3c4d5e"
-          },
-          "residents": {
-            "description": "Terurut menaik menurut `order`, lalu `createdAt`. Ikut terkirim pada GET /house/:idOrSlug dan pada respons create/update KK.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ResidentEntity"
-            }
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "order",
-          "houseId",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "HouseEntity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "clx8f2k9a000hqw3h2b3c4d5e"
-          },
-          "slug": {
-            "type": "string",
-            "description": "Dibuat backend dari `label`, bernomor bila berulang",
-            "example": "rumah-agung-melia"
-          },
-          "label": {
-            "type": "string",
-            "example": "Rumah Agung & Melia"
-          },
-          "rt": {
-            "type": "string",
-            "description": "Teks, bukan angka",
-            "example": "06"
-          },
-          "rw": {
-            "type": "string",
-            "description": "Teks, bukan angka",
-            "example": "03"
-          },
-          "latitude": {
-            "type": "number",
-            "example": -7.690025
-          },
-          "longitude": {
-            "type": "number",
-            "example": 110.228583
-          },
-          "address": {
-            "type": "object",
-            "nullable": true,
-            "example": "Kembangsari RT 06 / RW 03"
-          },
-          "photo": {
-            "type": "object",
-            "nullable": true,
-            "description": "URL publik foto rumah di bucket penyimpanan"
-          },
-          "note": {
-            "type": "object",
-            "nullable": true
-          },
-          "dataVerifiedAt": {
-            "type": "string",
-            "description": "Kapan datanya terakhir dicek pendata. Inilah yang dimaksud \"Data diverifikasi 3 Agustus 2026\" — bukan `updatedAt`.",
-            "format": "date-time",
-            "nullable": true
-          },
-          "isActive": {
-            "type": "boolean",
-            "description": "false berarti rumah tidak digambar di peta publik",
-            "example": true
-          },
-          "_count": {
-            "description": "Ikut terkirim pada GET /house, GET /house/active, dan GET /house/:idOrSlug — cukup untuk menulis \"2 KK · 5 jiwa\" tanpa mengunduh penghuninya.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HouseCountEntity"
-              }
-            ]
-          },
-          "families": {
-            "description": "Hanya pada GET /house/:idOrSlug. Terurut menaik menurut `order`, lalu `createdAt`.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FamilyEntity"
-            }
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "label",
-          "rt",
-          "rw",
-          "latitude",
-          "longitude",
-          "isActive",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "HouseSummaryEntity": {
-        "type": "object",
-        "properties": {
-          "rw": {
-            "type": "string",
-            "example": "03"
-          },
-          "rt": {
-            "type": "string",
-            "example": "06"
-          },
-          "houses": {
-            "type": "number",
-            "description": "Jumlah rumah aktif di RT ini",
-            "example": 17
-          },
-          "families": {
-            "type": "number",
-            "example": 19
-          },
-          "residents": {
-            "type": "number",
-            "example": 61
-          }
-        },
-        "required": [
-          "rw",
-          "rt",
-          "houses",
-          "families",
-          "residents"
-        ]
-      },
-      "CreateFamilyDto": {
-        "type": "object",
-        "properties": {
-          "houseId": {
-            "type": "string",
-            "description": "id rumah induk, harus sudah ada",
-            "example": "clx8f2k9a000hqw3h2b3c4d5e"
-          },
-          "kkNumber": {
-            "type": "string",
-            "description": "Nomor Kartu Keluarga, boleh kosong",
-            "nullable": true,
-            "example": "3403011234560001"
-          },
-          "order": {
-            "type": "number",
-            "description": "Urutan tampil di kartu rumah (\"KK 1\", \"KK 2\"). Tidak dikirim berarti diletakkan di urutan terakhir.",
-            "minimum": 0,
-            "example": 0
-          }
-        },
-        "required": [
-          "houseId"
-        ]
-      },
-      "UpdateFamilyDto": {
-        "type": "object",
-        "properties": {
-          "kkNumber": {
-            "type": "string",
-            "description": "Nomor Kartu Keluarga, boleh kosong",
-            "nullable": true,
-            "example": "3403011234560001"
-          },
-          "order": {
-            "type": "number",
-            "description": "Urutan tampil di kartu rumah (\"KK 1\", \"KK 2\"). Tidak dikirim berarti diletakkan di urutan terakhir.",
-            "minimum": 0,
-            "example": 0
-          }
-        }
-      },
-      "CreateResidentDto": {
-        "type": "object",
-        "properties": {
-          "familyId": {
-            "type": "string",
-            "description": "id KK induk, harus sudah ada",
-            "example": "clx8f2k9a000iqw3h5f6g7h8i"
-          },
-          "name": {
-            "type": "string",
-            "description": "Nama penghuni",
-            "example": "Antonius"
-          },
-          "birthYear": {
-            "type": "number",
-            "description": "TAHUN lahir, bukan umur dan bukan tanggal. Umur dihitung frontend saat menggambar, sehingga datanya tidak basi tahun depan.",
-            "nullable": true,
-            "minimum": 1900,
-            "example": 1982
-          },
-          "gender": {
-            "type": "string",
-            "enum": [
-              "LAKI_LAKI",
-              "PEREMPUAN"
-            ],
-            "nullable": true,
-            "example": "LAKI_LAKI"
-          },
-          "relation": {
-            "type": "string",
-            "description": "Hubungan dengan kepala keluarga. Tepat satu penghuni per KK boleh ber-KEPALA_KELUARGA; backend yang menjaganya.",
-            "enum": [
-              "KEPALA_KELUARGA",
-              "ISTRI",
-              "SUAMI",
-              "ANAK",
-              "MENANTU",
-              "CUCU",
-              "ORANG_TUA",
-              "FAMILI_LAIN",
-              "LAINNYA"
-            ],
-            "example": "KEPALA_KELUARGA"
-          },
-          "order": {
-            "type": "number",
-            "description": "Urutan tampil di dalam KK. Tidak dikirim berarti diletakkan di urutan terakhir.",
-            "minimum": 0,
-            "example": 0
-          }
-        },
-        "required": [
-          "familyId",
-          "name",
-          "relation"
-        ]
-      },
-      "UpdateResidentDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Nama penghuni",
-            "example": "Antonius"
-          },
-          "birthYear": {
-            "type": "number",
-            "description": "TAHUN lahir, bukan umur dan bukan tanggal. Umur dihitung frontend saat menggambar, sehingga datanya tidak basi tahun depan.",
-            "nullable": true,
-            "minimum": 1900,
-            "example": 1982
-          },
-          "gender": {
-            "type": "string",
-            "enum": [
-              "LAKI_LAKI",
-              "PEREMPUAN"
-            ],
-            "nullable": true,
-            "example": "LAKI_LAKI"
-          },
-          "relation": {
-            "type": "string",
-            "description": "Hubungan dengan kepala keluarga. Tepat satu penghuni per KK boleh ber-KEPALA_KELUARGA; backend yang menjaganya.",
-            "enum": [
-              "KEPALA_KELUARGA",
-              "ISTRI",
-              "SUAMI",
-              "ANAK",
-              "MENANTU",
-              "CUCU",
-              "ORANG_TUA",
-              "FAMILI_LAIN",
-              "LAINNYA"
-            ],
-            "example": "KEPALA_KELUARGA"
-          },
-          "order": {
-            "type": "number",
-            "description": "Urutan tampil di dalam KK. Tidak dikirim berarti diletakkan di urutan terakhir.",
-            "minimum": 0,
-            "example": 0
-          }
-        }
-      },
-      "UpdateHouseDto": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "description": "Judul yang tampil di kartu peta. Slug dibuat backend dari nilai ini.",
-            "example": "Rumah Agung & Melia"
-          },
-          "rt": {
-            "type": "string",
-            "description": "Nomor RT sebagai teks, bukan angka — ada RT \"6A\" di beberapa padukuhan.",
-            "example": "06"
-          },
-          "rw": {
-            "type": "string",
-            "description": "Nomor RW sebagai teks",
-            "example": "03"
-          },
-          "latitude": {
-            "type": "number",
-            "description": "Lintang dalam derajat desimal",
-            "example": -7.690025
-          },
-          "longitude": {
-            "type": "number",
-            "description": "Bujur dalam derajat desimal",
-            "example": 110.228583
-          },
-          "address": {
-            "type": "string",
-            "description": "Alamat rumah",
-            "nullable": true,
-            "example": "Kembangsari RT 06 / RW 03"
-          },
-          "photo": {
-            "type": "string",
-            "description": "URL publik foto rumah, diambil dari respons POST /upload?folder=rumah",
-            "nullable": true
-          },
-          "note": {
-            "type": "string",
-            "description": "Catatan pendata",
-            "nullable": true,
-            "example": "Rumah paling ujung, sebelah pohon sawo."
-          },
-          "dataVerifiedAt": {
-            "type": "string",
-            "description": "Kapan datanya terakhir dicek pendata, format ISO 8601. Berbeda dari updatedAt, yang ikut berubah setiap kali salah ketik dibetulkan.",
-            "nullable": true,
-            "example": "2026-08-03T00:00:00.000Z"
-          },
-          "isActive": {
-            "type": "boolean",
-            "description": "false menyembunyikan rumah dari peta publik. Bawaan: true.",
-            "default": true,
-            "example": true
           }
         }
       },
@@ -9257,391 +7914,6 @@
         "required": [
           "value"
         ]
-      },
-      "CreateKknProgramDto": {
-        "type": "object",
-        "properties": {
-          "subProgram": {
-            "type": "string",
-            "description": "Sub-program KKN yang menaungi program ini",
-            "enum": [
-              "RUMAH_BELAJAR",
-              "PEKARANGAN_PRODUKTIF",
-              "PENGELOLAAN_SAMPAH",
-              "PENERANGAN_JALAN"
-            ],
-            "example": "RUMAH_BELAJAR"
-          },
-          "title": {
-            "type": "string",
-            "description": "Nama program",
-            "example": "Rumah Belajar Kembangsari"
-          },
-          "slug": {
-            "type": "string",
-            "description": "Penanda program untuk URL, harus unik",
-            "example": "rumah-belajar-kembangsari"
-          },
-          "description": {
-            "type": "string",
-            "description": "Ringkasan singkat program",
-            "example": "Bimbingan belajar gratis untuk anak SD dan SMP."
-          },
-          "content": {
-            "type": "string",
-            "description": "Uraian panjang program, boleh mengandung HTML",
-            "example": "<p>Program ini berjalan setiap Sabtu sore...</p>"
-          },
-          "thumbnail": {
-            "type": "string",
-            "description": "URL publik gambar sampul, diambil dari respons POST /upload",
-            "nullable": true
-          },
-          "isActive": {
-            "type": "boolean",
-            "description": "false menyembunyikan program dari halaman publik. Bawaan: true.",
-            "default": true,
-            "example": true
-          }
-        },
-        "required": [
-          "subProgram",
-          "title",
-          "slug",
-          "description",
-          "content"
-        ]
-      },
-      "KknProgramCountEntity": {
-        "type": "object",
-        "properties": {
-          "activities": {
-            "type": "number",
-            "description": "Jumlah kegiatan di bawah program ini",
-            "example": 6
-          }
-        },
-        "required": [
-          "activities"
-        ]
-      },
-      "KknProgramEntity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "clx8f2k9a000fqw3h9o0p1a2s"
-          },
-          "subProgram": {
-            "type": "string",
-            "enum": [
-              "RUMAH_BELAJAR",
-              "PEKARANGAN_PRODUKTIF",
-              "PENGELOLAAN_SAMPAH",
-              "PENERANGAN_JALAN"
-            ],
-            "example": "RUMAH_BELAJAR"
-          },
-          "title": {
-            "type": "string",
-            "example": "Rumah Belajar Kembangsari"
-          },
-          "slug": {
-            "type": "string",
-            "example": "rumah-belajar-kembangsari"
-          },
-          "description": {
-            "type": "string",
-            "example": "Bimbingan belajar gratis untuk anak SD dan SMP."
-          },
-          "thumbnail": {
-            "type": "object",
-            "nullable": true,
-            "description": "URL publik gambar sampul"
-          },
-          "content": {
-            "type": "string",
-            "description": "Uraian panjang program, boleh mengandung HTML",
-            "example": "<p>Program ini berjalan setiap Sabtu sore...</p>"
-          },
-          "isActive": {
-            "type": "boolean",
-            "description": "false berarti disembunyikan dari halaman publik",
-            "example": true
-          },
-          "_count": {
-            "description": "Jumlah anak. Ikut terkirim pada endpoint list program.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/KknProgramCountEntity"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "subProgram",
-          "title",
-          "slug",
-          "description",
-          "content",
-          "isActive",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "KknActivityEntity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "clx8f2k9a000gqw3h3d4f5g6h"
-          },
-          "title": {
-            "type": "string",
-            "example": "Pelatihan membaca kelompok kecil"
-          },
-          "description": {
-            "type": "object",
-            "nullable": true,
-            "example": "Diikuti 18 anak dari RT 01 sampai RT 04."
-          },
-          "date": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "image": {
-            "type": "object",
-            "nullable": true,
-            "description": "URL publik foto dokumentasi kegiatan"
-          },
-          "programId": {
-            "type": "string",
-            "example": "clx8f2k9a000fqw3h9o0p1a2s"
-          },
-          "program": {
-            "$ref": "#/components/schemas/KknProgramEntity"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "programId",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "KknProgramDetailEntity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "clx8f2k9a000fqw3h9o0p1a2s"
-          },
-          "subProgram": {
-            "type": "string",
-            "enum": [
-              "RUMAH_BELAJAR",
-              "PEKARANGAN_PRODUKTIF",
-              "PENGELOLAAN_SAMPAH",
-              "PENERANGAN_JALAN"
-            ],
-            "example": "RUMAH_BELAJAR"
-          },
-          "title": {
-            "type": "string",
-            "example": "Rumah Belajar Kembangsari"
-          },
-          "slug": {
-            "type": "string",
-            "example": "rumah-belajar-kembangsari"
-          },
-          "description": {
-            "type": "string",
-            "example": "Bimbingan belajar gratis untuk anak SD dan SMP."
-          },
-          "thumbnail": {
-            "type": "object",
-            "nullable": true,
-            "description": "URL publik gambar sampul"
-          },
-          "content": {
-            "type": "string",
-            "description": "Uraian panjang program, boleh mengandung HTML",
-            "example": "<p>Program ini berjalan setiap Sabtu sore...</p>"
-          },
-          "isActive": {
-            "type": "boolean",
-            "description": "false berarti disembunyikan dari halaman publik",
-            "example": true
-          },
-          "_count": {
-            "description": "Jumlah anak. Ikut terkirim pada endpoint list program.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/KknProgramCountEntity"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "activities": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KknActivityEntity"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "subProgram",
-          "title",
-          "slug",
-          "description",
-          "content",
-          "isActive",
-          "createdAt",
-          "updatedAt",
-          "activities"
-        ]
-      },
-      "UpdateKknProgramDto": {
-        "type": "object",
-        "properties": {
-          "subProgram": {
-            "type": "string",
-            "description": "Sub-program KKN yang menaungi program ini",
-            "enum": [
-              "RUMAH_BELAJAR",
-              "PEKARANGAN_PRODUKTIF",
-              "PENGELOLAAN_SAMPAH",
-              "PENERANGAN_JALAN"
-            ],
-            "example": "RUMAH_BELAJAR"
-          },
-          "title": {
-            "type": "string",
-            "description": "Nama program",
-            "example": "Rumah Belajar Kembangsari"
-          },
-          "slug": {
-            "type": "string",
-            "description": "Penanda program untuk URL, harus unik",
-            "example": "rumah-belajar-kembangsari"
-          },
-          "description": {
-            "type": "string",
-            "description": "Ringkasan singkat program",
-            "example": "Bimbingan belajar gratis untuk anak SD dan SMP."
-          },
-          "content": {
-            "type": "string",
-            "description": "Uraian panjang program, boleh mengandung HTML",
-            "example": "<p>Program ini berjalan setiap Sabtu sore...</p>"
-          },
-          "thumbnail": {
-            "type": "string",
-            "description": "URL publik gambar sampul, diambil dari respons POST /upload",
-            "nullable": true
-          },
-          "isActive": {
-            "type": "boolean",
-            "description": "false menyembunyikan program dari halaman publik. Bawaan: true.",
-            "default": true,
-            "example": true
-          }
-        }
-      },
-      "CreateKknActivityDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "description": "Nama kegiatan",
-            "example": "Pelatihan membaca kelompok kecil"
-          },
-          "description": {
-            "type": "string",
-            "description": "Keterangan kegiatan",
-            "nullable": true,
-            "example": "Diikuti 18 anak dari RT 01 sampai RT 04."
-          },
-          "date": {
-            "type": "string",
-            "description": "Tanggal pelaksanaan dalam format ISO 8601",
-            "nullable": true,
-            "example": "2026-08-16T09:00:00.000Z"
-          },
-          "image": {
-            "type": "string",
-            "description": "URL publik foto dokumentasi, diambil dari respons POST /upload",
-            "nullable": true
-          },
-          "programId": {
-            "type": "string",
-            "description": "id program induk, harus sudah ada",
-            "example": "clx8f2k9a000fqw3h9o0p1a2s"
-          }
-        },
-        "required": [
-          "title",
-          "programId"
-        ]
-      },
-      "UpdateKknActivityDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "description": "Nama kegiatan",
-            "example": "Pelatihan membaca kelompok kecil"
-          },
-          "description": {
-            "type": "string",
-            "description": "Keterangan kegiatan",
-            "nullable": true,
-            "example": "Diikuti 18 anak dari RT 01 sampai RT 04."
-          },
-          "date": {
-            "type": "string",
-            "description": "Tanggal pelaksanaan dalam format ISO 8601",
-            "nullable": true,
-            "example": "2026-08-16T09:00:00.000Z"
-          },
-          "image": {
-            "type": "string",
-            "description": "URL publik foto dokumentasi, diambil dari respons POST /upload",
-            "nullable": true
-          },
-          "programId": {
-            "type": "string",
-            "description": "id program induk, harus sudah ada",
-            "example": "clx8f2k9a000fqw3h9o0p1a2s"
-          }
-        }
       },
       "CreateUserDto": {
         "type": "object",

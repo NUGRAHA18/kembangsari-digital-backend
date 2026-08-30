@@ -7,10 +7,18 @@ kembangsari-digital-frontend/
 ├── CLAUDE.md                     ← dimuat otomatis oleh Claude Code tiap sesi
 ├── FRONTEND_GUIDE.md             ← panduan lengkap, dirujuk dari CLAUDE.md
 ├── FITUR-KELOLA-PENGELOLA.md     ← lima endpoint /user, halaman kelola admin
+├── PERUBAHAN-PETA-FRONTEND.md    ← daftar kerja peta digital, KERJAKAN DULU
+├── PERUBAHAN-HAPUS-KKN-FRONTEND.md ← daftar kerja penghapusan Program KKN
 ├── openapi.json                  ← kontrak API, tidak perlu backend hidup
 └── types/
     └── api.ts                    ← tipe TypeScript semua model
 ```
+
+⚠️ **Mulai dari `PERUBAHAN-PETA-FRONTEND.md`, lalu
+`PERUBAHAN-HAPUS-KKN-FRONTEND.md`.** Fitur rumah warga dan Program KKN
+dihapus dari backend, dan frontend sudah terlanjur membangun halaman
+keduanya — kedua berkas itu berisi daftar berkas yang harus dihapus dan
+diubah, disusun dari pembacaan langsung isi repo frontend.
 
 Jangan salin berkas `BACA-DULU.md` ini.
 
@@ -29,7 +37,9 @@ ditaruh di `CLAUDE.md`, dan detail panjang dipisah ke `FRONTEND_GUIDE.md`.
 ## Kalau skema backend berubah
 
 `types/api.ts` dan `openapi.json` mencerminkan kondisi backend per
-8 Agustus 2026 (persiapan deployment — penambahan role guard ADMIN/EDITOR).
+29 Agustus 2026: penyesuaian peta digital (endpoint `/house` dihapus, katalog
+ikon `GET /maps/icon` ditambahkan) pada 19 Agustus, lalu penghapusan seluruh
+endpoint `/kkn/*` pada 29 Agustus.
 
 `openapi.json` dihasilkan dari kode backend dengan `npm run openapi` di repo
 backend — tanpa perlu database, Supabase, atau server yang menyala. Jalankan

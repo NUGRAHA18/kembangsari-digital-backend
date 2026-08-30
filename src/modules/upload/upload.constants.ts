@@ -22,11 +22,9 @@ export const ALLOWED_FOLDERS = [
   'galeri',
   'umkm',
   'potensi',
-  'kkn',
   'peta',
   'profil',
   'pengaturan',
-  'rumah',
   'umum',
 ] as const;
 

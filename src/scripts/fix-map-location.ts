@@ -132,12 +132,9 @@ interface Titik {
 
 /** Baris yang punya koordinat dan letaknya di luar radius. */
 async function collectStray(radiusKm: number) {
-  const [markers, houses, umkm, potentials] = [
+  const [markers, umkm, potentials] = [
     await prisma.mapMarker.findMany({
       select: { id: true, name: true, latitude: true, longitude: true },
-    }),
-    await prisma.house.findMany({
-      select: { id: true, label: true, latitude: true, longitude: true },
     }),
     await prisma.uMKM.findMany({
       select: { id: true, name: true, latitude: true, longitude: true },
@@ -180,12 +177,6 @@ async function collectStray(radiusKm: number) {
     mapMarker: bungkus(
       markers,
       (r) => r.name,
-      (r) => r.latitude,
-      (r) => r.longitude,
-    ),
-    house: bungkus(
-      houses,
-      (r) => r.label,
       (r) => r.latitude,
       (r) => r.longitude,
     ),
@@ -263,15 +254,11 @@ async function main() {
 
   const stray = await collectStray(radiusKm);
   printGroup('Penanda peta', stray.mapMarker);
-  printGroup('Rumah warga', stray.house);
   printGroup('UMKM', stray.umkm);
   printGroup('Potensi', stray.potential);
 
   const total =
-    stray.mapMarker.length +
-    stray.house.length +
-    stray.umkm.length +
-    stray.potential.length;
+    stray.mapMarker.length + stray.umkm.length + stray.potential.length;
 
   const centerSalah = center !== null && center.jarakKm > radiusKm;
 
@@ -294,7 +281,7 @@ async function main() {
     });
     console.log(`\n${count} penanda peta dihapus.`);
     console.log(
-      'Rumah, UMKM, dan potensi tidak disentuh — jalankan dengan --apply bila koordinatnya juga ingin dibereskan.',
+      'UMKM dan potensi tidak disentuh — jalankan dengan --apply bila koordinatnya juga ingin dibereskan.',
     );
     return;
   }
@@ -303,17 +290,6 @@ async function main() {
 
   for (const t of stray.mapMarker) {
     await prisma.mapMarker.update({
-      where: { id: t.id },
-      data: {
-        latitude: round6(t.latitude + GESER.latitude),
-        longitude: round6(t.longitude + GESER.longitude),
-      },
-    });
-    digeser++;
-  }
-
-  for (const t of stray.house) {
-    await prisma.house.update({
       where: { id: t.id },
       data: {
         latitude: round6(t.latitude + GESER.latitude),
